@@ -1,0 +1,16 @@
+{
+  "auth_version": "1.0.0",
+  "operation": "login",
+  "tenant_id": "tenant-acme-001",
+  "user_id": "00000002-1111-4111-8111-111111111111",
+  "session_id": "00000006-1111-4111-8111-111111111111",
+  "access_token": "eyJhbGciOiJIUzI1NiJ9.access",
+  "refresh_token": "opaque-refresh-token",
+  "token_type": "Bearer",
+  "expires_in_seconds": 3600,
+  "mfa_required": false,
+  "mfa_method": null,
+  "session_epoch": 1,
+  "issued_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

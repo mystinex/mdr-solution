@@ -1,0 +1,25 @@
+{
+  "frame_version": "1.0.0",
+  "frame_type": "error",
+  "tenant_id": "tenant-acme-001",
+  "seq": 4,
+  "sent_at": "2026-11-27T08:00:03.000Z",
+  "trace_id": "trace-0000000000000001",
+  "request_id": "req-sub-0002",
+  "payload": {
+    "error": {
+      "error_code": "subscription_denied",
+      "message": "Requested channel is outside the ticket scope",
+      "trace_id": "trace-0000000000000001",
+      "details": [
+        {
+          "field": "channel",
+          "reason": "not authorized by ticket scopes",
+          "rejected_value_summary": "tenant:tenant-other:ws:incidents"
+        }
+      ]
+    },
+    "retryable": false,
+    "retry_after_seconds": null
+  }
+}

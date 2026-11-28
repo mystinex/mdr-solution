@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/mfa-recovery-code.schema.json",
+  "title": "MfaRecoveryCode",
+  "description": "Single-use MFA recovery code record. Only a hash is stored; codes are shown once at generation and marked used/revoked on consumption.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recovery_version", "tenant_id", "user_id", "code_id", "code_hash", "status", "issued_at", "trace_id"],
+  "properties": {
+    "recovery_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "user_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "code_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "code_hash": { "type": "string", "minLength": 16 },
+    "status": { "type": "string", "enum": ["active", "used", "revoked"] },
+    "issued_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "used_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "policy_version": "1.0.0",
+  "policy_id": "pol-default",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "issued_at": "2026-11-26T08:00:00.000Z",
+  "collection_policy": {
+    "channels": [
+      "Security",
+      "System"
+    ],
+    "etw_sessions": [
+      "Microsoft-Windows-Kernel-Process"
+    ],
+    "priority_overrides": {
+      "Security": "P0"
+    }
+  },
+  "buffering_policy": {
+    "max_disk_mb": 512,
+    "max_memory_mb": 128,
+    "batch_size": 200,
+    "flush_interval_seconds": 5
+  },
+  "transport_policy": {
+    "batch_max_events": 500,
+    "backoff_seconds": 30,
+    "heartbeat_interval_seconds": 30
+  },
+  "trace_id": "trace-0000000000000001",
+  "signature": "sig:abc123",
+  "content_hash": "sha256:9f2c1d7e4b6a8c0d3e5f7a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"
+}

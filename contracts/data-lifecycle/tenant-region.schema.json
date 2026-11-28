@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/tenant-region.schema.json",
+  "title": "TenantRegion",
+  "description": "Tenant region/residency metadata and region-aware adapter contract seam (DAT-009). Phase 1 is single-region; fields preserve Phase 2+ multi-region and on-prem residency.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["region_version", "tenant_id", "region", "residency_mode", "data_layers", "updated_at", "trace_id"],
+  "properties": {
+    "region_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "region": { "$ref": "../common/definitions.schema.json#/$defs/tenantRegion" },
+    "residency_mode": { "type": "string", "enum": ["single_region", "multi_region", "on_prem"] },
+    "primary_region": { "$ref": "../common/definitions.schema.json#/$defs/tenantRegion" },
+    "failover_region": { "type": ["string", "null"] },
+    "data_layers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" }
+    },
+    "adapter_ref": { "type": ["string", "null"], "description": "Region-aware storage/broker adapter reference." },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

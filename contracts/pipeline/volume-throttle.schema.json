@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/volume-throttle.schema.json",
+  "title": "NotificationVolumeThrottle",
+  "description": "Tenant-scoped volume throttle to prevent notification storms. Defines per-window and per-incident caps and the action taken when exceeded.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "throttle_version",
+    "throttle_id",
+    "tenant_id",
+    "max_per_window",
+    "window_seconds",
+    "action",
+    "created_at"
+  ],
+  "properties": {
+    "throttle_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "throttle_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "max_per_window": { "type": "integer", "minimum": 1 },
+    "window_seconds": { "type": "integer", "minimum": 1 },
+    "max_per_incident": { "type": ["integer", "null"], "minimum": 1 },
+    "action": { "type": "string", "enum": ["suppress", "queue", "digest"] },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/correlation-map.schema.json",
+  "title": "CorrelationMap",
+  "description": "Stage 4: routing only. Maps pattern matches to Correlation Templates. Supports severity/signal filters for cross-scenario routing (e.g. DET-S-047).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["correlation_map_id", "version", "status", "routes"],
+  "properties": {
+    "correlation_map_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/contentStatus" },
+    "description": { "type": "string" },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target_correlation_template_ids"],
+        "properties": {
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pattern_template_ids": {
+                "type": "array",
+                "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+              },
+              "signal_filter": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "severity_ids": {
+                    "type": "array",
+                    "items": { "$ref": "../common/definitions.schema.json#/$defs/severityId" }
+                  },
+                  "signal_types": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "scenario_ids": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            },
+            "anyOf": [
+              { "required": ["pattern_template_ids"] },
+              { "required": ["signal_filter"] }
+            ]
+          },
+          "match": { "type": "string", "enum": ["any", "all"], "default": "any" },
+          "target_correlation_template_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+          }
+        }
+      }
+    }
+  }
+}

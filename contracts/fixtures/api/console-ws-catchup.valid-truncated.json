@@ -1,0 +1,9 @@
+{
+  "catchup_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "requested_since_seq": 0,
+  "retained_from_seq": 8,
+  "next_seq": 10,
+  "catchup_truncated": true,
+  "frames": []
+}

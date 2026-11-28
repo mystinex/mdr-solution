@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/tenant.schema.json",
+  "title": "Tenant",
+  "description": "Tenant isolation boundary model with lifecycle states and tenant_id rules (IAM-001). tenant_id is the leading scope on every tenant-owned record; cross-tenant access requires explicit assignment.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenant_version", "tenant_id", "name", "status", "region", "created_at", "updated_at", "trace_id"],
+  "properties": {
+    "tenant_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/tenantStatus" },
+    "region": { "$ref": "../common/definitions.schema.json#/$defs/tenantRegion" },
+    "msp_tenant_id": { "type": ["string", "null"], "description": "Owning MSP tenant for delegated administration, when applicable." },
+    "plan": { "type": ["string", "null"] },
+    "suspended_reason": { "type": ["string", "null"] },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "deleted_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

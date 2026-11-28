@@ -1,0 +1,8 @@
+{
+  "config_id": "cfg-sensitive-accounts-001",
+  "config_type": "sensitive_accounts",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {}
+}

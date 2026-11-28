@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/optimistic-concurrency.schema.json",
+  "title": "OptimisticConcurrency",
+  "description": "Optimistic-concurrency contract for mutating Console/Platform API resources. Uses a resource version integer with expected_version (or If-Match) supplied by the caller; mismatches return 409 with the current version. Never silently overwrites.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["concurrency_version", "resource_type", "resource_id", "version", "expected_version"],
+  "properties": {
+    "concurrency_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "resource_type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Resource kind, e.g. incident, detection_content, tenant."
+    },
+    "resource_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Current server-side version of the resource."
+    },
+    "expected_version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Caller-supplied expected version (or parsed from If-Match)."
+    },
+    "if_match": {
+      "type": ["string", "null"],
+      "description": "Optional If-Match header value (ETag) alternative to expected_version."
+    },
+    "conflict": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when expected_version != version; response carries 409 with current version."
+    },
+    "current_version": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "On conflict, the authoritative current version returned to the caller."
+    }
+  }
+}

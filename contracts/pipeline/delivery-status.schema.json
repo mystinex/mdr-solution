@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/delivery-status.schema.json",
+  "title": "NotificationDeliveryStatus",
+  "description": "Delivery attempt/status record for a notification, including provider result and retry scheduling. Drives at-least-once delivery with exponential backoff.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status_version",
+    "delivery_id",
+    "notification_id",
+    "tenant_id",
+    "channel",
+    "status",
+    "attempt",
+    "occurred_at"
+  ],
+  "properties": {
+    "status_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "delivery_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "notification_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/notificationStatus" },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "status_code": { "type": ["integer", "null"] },
+    "error_code": { "type": ["string", "null"] },
+    "error_message": { "type": ["string", "null"] },
+    "provider_message_id": { "type": ["string", "null"] },
+    "occurred_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "next_retry_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/config-version-transition.schema.json",
+  "title": "RiskConfigVersionTransition",
+  "description": "Audited transition of the active risk-scoring configuration version for a tenant (or platform default). Records from/to versions, approval status, and an immutable audit reference.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "transition_id",
+    "transition_version",
+    "tenant_id",
+    "config_id",
+    "from_version",
+    "to_version",
+    "status",
+    "requested_by",
+    "requested_at",
+    "audit_ref",
+    "trace_id"
+  ],
+  "properties": {
+    "transition_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "transition_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "type": ["string", "null"] },
+    "config_id": { "$ref": "../../common/definitions.schema.json#/$defs/identifier" },
+    "from_version": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
+    },
+    "to_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "status": { "$ref": "../../common/definitions.schema.json#/$defs/transitionStatus" },
+    "reason": { "type": ["string", "null"] },
+    "requested_by": { "$ref": "../../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "activated_at": { "type": ["string", "null"], "format": "date-time" },
+    "audit_ref": { "type": "string", "minLength": 1 },
+    "trace_id": { "$ref": "../../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

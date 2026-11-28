@@ -1,0 +1,16 @@
+{
+  "retention_version": "1.0.0",
+  "policy_id": "ret-acme-gold",
+  "policy_version": "1.1.0",
+  "scope": "tenant",
+  "tenant_id": "tenant-acme-001",
+  "data_layer": "gold",
+  "default_retention_days": 365,
+  "min_retention_days": 30,
+  "max_retention_days": 2555,
+  "archive_after_days": 180,
+  "delete_after_days": 365,
+  "legal_hold_override": true,
+  "updated_at": "2026-11-27T09:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

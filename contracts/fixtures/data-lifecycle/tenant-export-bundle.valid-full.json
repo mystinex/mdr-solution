@@ -1,0 +1,40 @@
+{
+  "bundle_version": "1.0.0",
+  "bundle_id": "00000024-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "export_status": "completed",
+  "requested_by": "00000002-1111-4111-8111-111111111111",
+  "requested_at": "2026-11-27T08:00:00.000Z",
+  "completed_at": "2026-11-27T09:00:00.000Z",
+  "manifest": {
+    "files": [
+      {
+        "path": "gold/events.jsonl",
+        "data_layer": "gold",
+        "record_count": 100,
+        "byte_size": 2048,
+        "checksum": {
+          "algorithm": "sha256",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "path": "audit/records.jsonl",
+        "data_layer": "audit",
+        "record_count": 20,
+        "byte_size": 512,
+        "checksum": {
+          "algorithm": "sha256",
+          "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      }
+    ]
+  },
+  "bundle_checksum": {
+    "algorithm": "sha256",
+    "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "download_ref": "exports/tenant-acme-001/bundle-1.zip",
+  "expires_at": "2026-11-27T09:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

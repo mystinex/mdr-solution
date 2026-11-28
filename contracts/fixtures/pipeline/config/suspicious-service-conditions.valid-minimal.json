@@ -1,0 +1,17 @@
+{
+  "config_id": "cfg-svc-cond-min-001",
+  "config_type": "suspicious_service_conditions",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "match_mode": "any",
+    "conditions": [
+      {
+        "field": "unmapped.win.service.image_path",
+        "operator": "contains",
+        "value": "\\Temp\\"
+      }
+    ]
+  }
+}

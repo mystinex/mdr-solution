@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/notification-list-response.schema.json",
+  "title": "NotificationListResponse",
+  "description": "Tenant-scoped notification history / HTTP catch-up response (NTF-008, API-005). Cursor-paginated newest-after-cursor ordering; items are canonical Notification objects.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["response_version", "tenant_id", "next_cursor", "has_more", "items"],
+  "properties": {
+    "response_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "next_cursor": { "type": ["string", "null"] },
+    "has_more": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "../pipeline/notification.schema.json" }
+    }
+  }
+}

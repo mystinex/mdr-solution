@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/rag-retrieval-request.schema.json",
+  "title": "RagRetrievalRequest",
+  "description": "Query-time hybrid-retrieval request from the enrichment stage to the MITRE RAG service. Tenant-isolated (require_tenant_match=true) and non-blocking; a failure/timeout must not block detection or risk scoring.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "request_version",
+    "tenant_id",
+    "finding_id",
+    "query",
+    "top_k",
+    "filters",
+    "trace_id",
+    "idempotency_key",
+    "requested_at"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "request_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "finding_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "query": { "type": "string", "minLength": 1 },
+    "technique_candidates": {
+      "type": "array",
+      "items": { "$ref": "../../common/definitions.schema.json#/$defs/attckTechniqueId" }
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_id", "require_tenant_match"],
+      "properties": {
+        "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+        "require_tenant_match": { "type": "boolean", "const": true },
+        "allowed_visibilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "../../common/definitions.schema.json#/$defs/knowledgeVisibility" }
+        },
+        "additional_filters": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "top_k": { "type": "integer", "minimum": 1 },
+    "min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "include_hypotheses": { "type": "boolean", "default": true },
+    "timeout_ms": { "type": "integer", "minimum": 1 },
+    "trace_id": { "$ref": "../../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "requested_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

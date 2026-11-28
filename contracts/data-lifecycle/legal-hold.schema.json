@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/legal-hold.schema.json",
+  "title": "LegalHold",
+  "description": "Legal hold record preventing deletion of scoped tenant data until released (DAT-004). Holds override retention deletion and are recorded in the audit trail.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hold_version", "hold_id", "tenant_id", "scope", "reason", "status", "requested_by", "requested_at", "trace_id"],
+  "properties": {
+    "hold_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "hold_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_layers"],
+      "properties": {
+        "data_layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" }
+        },
+        "resource_ids": {
+          "type": "array",
+          "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+        }
+      }
+    },
+    "reason": { "type": "string", "minLength": 1 },
+    "case_reference": { "type": ["string", "null"] },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/legalHoldStatus" },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "released_by": { "type": ["string", "null"] },
+    "released_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/risk-assessment.schema.json",
+  "title": "RiskAssessment",
+  "description": "Deterministic risk scoring output for a DetectionFinding. Produced by the Risk Scorer downstream of detection/correlation; consumed by the Incident Builder. risk_score, severity, detection_confidence, and mitre_mapping_confidence are distinct metrics.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "risk_score",
+    "severity",
+    "detection_confidence",
+    "mitre_mapping_confidence",
+    "classification_category",
+    "classification_reason",
+    "factors",
+    "trace_id",
+    "event_id",
+    "tenant_id",
+    "config_version",
+    "calculated_at_utc"
+  ],
+  "properties": {
+    "risk_score": { "type": "number", "minimum": 0, "maximum": 100 },
+    "severity": { "$ref": "../../common/definitions.schema.json#/$defs/severityName" },
+    "detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "mitre_mapping_confidence": { "$ref": "../../common/definitions.schema.json#/$defs/mitreMappingConfidence" },
+    "classification_category": { "$ref": "../../common/definitions.schema.json#/$defs/classificationCategory" },
+    "classification_reason": { "type": "string", "minLength": 1 },
+    "factors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "weight", "value", "reason"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "weight": { "type": "number", "minimum": 0 },
+          "value": { "type": "number" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "trace_id": { "$ref": "../../common/definitions.schema.json#/$defs/traceId" },
+    "event_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "config_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "calculated_at_utc": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

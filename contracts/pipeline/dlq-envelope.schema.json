@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/dlq-envelope.schema.json",
+  "title": "DlqEnvelope",
+  "description": "Broker-agnostic Dead-Letter Queue message envelope. Wraps a failed Silver/Gold/pipeline item after retry exhaustion so it can be inspected and (optionally) replayed. The original payload is preserved verbatim as untrusted input.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dlq_version",
+    "dlq_id",
+    "failed_at",
+    "source_stage",
+    "source_stream",
+    "consumer_group",
+    "failure_category",
+    "error_code",
+    "error_message",
+    "attempt",
+    "tenant_id",
+    "trace_id",
+    "idempotency_key",
+    "original_envelope"
+  ],
+  "properties": {
+    "dlq_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "dlq_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "failed_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "UTC time the item was routed to the DLQ after retry exhaustion."
+    },
+    "source_stage": { "$ref": "../common/definitions.schema.json#/$defs/sourceStage" },
+    "source_stream": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Broker-agnostic stream/queue name the item was consumed from."
+    },
+    "consumer_group": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Consumer group/adapter identity that failed."
+    },
+    "failure_category": { "$ref": "../common/definitions.schema.json#/$defs/failureCategory" },
+    "error_code": { "type": "string", "minLength": 1 },
+    "error_message": { "type": "string" },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Delivery attempt count at which the item was dead-lettered."
+    },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "original_envelope": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Verbatim original message payload. Untrusted; never executed."
+    },
+    "original_envelope_ref": {
+      "type": ["string", "null"],
+      "description": "Optional archival reference to the raw failed payload."
+    },
+    "replayable": { "type": "boolean", "default": true },
+    "broker_metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Adapter-specific delivery metadata (partition/offset/message id). Non-portable; never authoritative."
+    }
+  }
+}

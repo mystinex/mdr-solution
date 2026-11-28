@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/attck-knowledge-ref.schema.json",
+  "title": "AttckKnowledgeRef",
+  "description": "Traceable citation to a MITRE ATT&CK knowledge-base chunk used to ground a RAG statement. Carries technique/tactic ids, source document/chunk identity, and KB version for reproducibility.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "technique_id",
+    "document_id",
+    "chunk_id",
+    "citation_uri",
+    "kb_version"
+  ],
+  "properties": {
+    "technique_id": { "$ref": "../../common/definitions.schema.json#/$defs/attckTechniqueId" },
+    "technique_name": { "type": ["string", "null"] },
+    "tactic_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "document_id": { "type": "string", "minLength": 1 },
+    "chunk_id": { "type": "string", "minLength": 1 },
+    "chunk_version": { "type": ["string", "null"] },
+    "citation_uri": { "type": "string", "minLength": 1 },
+    "snippet": { "type": ["string", "null"] },
+    "retrieval_score": { "type": ["number", "null"] },
+    "visibility": { "$ref": "../../common/definitions.schema.json#/$defs/knowledgeVisibility" },
+    "kb_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" }
+  }
+}

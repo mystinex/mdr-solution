@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/incident-list-response.schema.json",
+  "title": "IncidentListResponse",
+  "description": "Paginated incident list response for the console. Tenant-scoped; items are canonical Incident objects.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["response_version", "tenant_id", "total", "page", "page_size", "items"],
+  "properties": {
+    "response_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "total": { "type": "integer", "minimum": 0 },
+    "page": { "type": "integer", "minimum": 1 },
+    "page_size": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "../pipeline/incident.schema.json" }
+    }
+  }
+}

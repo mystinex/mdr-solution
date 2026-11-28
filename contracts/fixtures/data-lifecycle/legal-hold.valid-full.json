@@ -1,0 +1,22 @@
+{
+  "hold_version": "1.0.0",
+  "hold_id": "00000020-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "scope": {
+    "data_layers": [
+      "gold",
+      "audit"
+    ],
+    "resource_ids": [
+      "00000021-1111-4111-8111-111111111111"
+    ]
+  },
+  "reason": "Litigation hold",
+  "case_reference": "CASE-2026-001",
+  "status": "released",
+  "requested_by": "00000002-1111-4111-8111-111111111111",
+  "requested_at": "2026-11-27T08:00:00.000Z",
+  "released_by": "00000002-1111-4111-8111-111111111111",
+  "released_at": "2026-11-27T09:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

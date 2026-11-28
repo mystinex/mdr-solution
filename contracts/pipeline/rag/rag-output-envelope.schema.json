@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/rag-output-envelope.schema.json",
+  "title": "RagOutputEnvelope",
+  "description": "Evidence-grounded MITRE enrichment output. Strictly separates confirmed_observations, evidence_supported_interpretations, hypotheses, and missing_evidence, each backed by traceable citations. RAG never independently establishes that an attack occurred and never influences risk_score; hypotheses are explicitly non-confirmed.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "output_version",
+    "enrichment_id",
+    "finding_id",
+    "tenant_id",
+    "status",
+    "confirmed_observations",
+    "evidence_supported_interpretations",
+    "hypotheses",
+    "missing_evidence",
+    "citations",
+    "kb_version",
+    "generated_at",
+    "trace_id"
+  ],
+  "properties": {
+    "output_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "enrichment_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "finding_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "status": { "$ref": "../../common/definitions.schema.json#/$defs/enrichmentStatus" },
+    "classification_category": { "$ref": "../../common/definitions.schema.json#/$defs/classificationCategory" },
+    "confirmed_observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Statement" },
+      "description": "Directly observed, evidence-backed facts."
+    },
+    "evidence_supported_interpretations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Statement" },
+      "description": "Interpretations supported by cited evidence (clearly not raw facts)."
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Hypothesis" },
+      "description": "Unconfirmed hypotheses. Never treated as confirmed and never inflate risk."
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description"],
+        "properties": {
+          "description": { "type": "string", "minLength": 1 },
+          "suggested_collection": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "techniques": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["technique_id", "status"],
+        "properties": {
+          "technique_id": { "$ref": "../../common/definitions.schema.json#/$defs/attckTechniqueId" },
+          "status": {
+            "type": "string",
+            "enum": ["confirmed_observation", "evidence_supported", "hypothesis"]
+          },
+          "mapping_confidence": { "$ref": "../../common/definitions.schema.json#/$defs/mitreMappingConfidence" }
+        }
+      }
+    },
+    "citations": {
+      "type": "array",
+      "items": { "$ref": "attck-knowledge-ref.schema.json" }
+    },
+    "model_metadata": { "$ref": "model-metadata.schema.json" },
+    "kb_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "grounding_policy_version": { "type": ["string", "null"] },
+    "fallback_used": { "type": "boolean", "default": false },
+    "latency_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "generated_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../../common/definitions.schema.json#/$defs/traceId" }
+  },
+  "$defs": {
+    "CitationRefs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "Statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement"],
+      "properties": {
+        "statement": { "type": "string", "minLength": 1 },
+        "citation_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "References chunk_id values in citations[]."
+        }
+      }
+    },
+    "Hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "rationale"],
+      "properties": {
+        "statement": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "citation_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

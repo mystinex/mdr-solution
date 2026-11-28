@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/notification.schema.json",
+  "title": "Notification",
+  "description": "A notification to be delivered for an incident via a configured channel. MVP supports Teams only (NTF-001); email/slack are Phase 2+. Delivery is non-blocking and retried per policy.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "notification_version",
+    "notification_id",
+    "tenant_id",
+    "incident_id",
+    "channel",
+    "status",
+    "attempts",
+    "created_at",
+    "updated_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "notification_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "notification_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/notificationStatus" },
+    "severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
+    "title": { "type": ["string", "null"] },
+    "message": { "type": ["string", "null"] },
+    "recipient": { "type": ["string", "null"] },
+    "template_id": { "type": ["string", "null"] },
+    "attempts": { "type": "integer", "minimum": 0 },
+    "delivered_at": { "type": ["string", "null"], "format": "date-time" },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-command.schema.json",
+  "title": "AgentCommand",
+  "description": "Backend-issued command envelope for a specific agent (MVP: collect_now / update_policy / restart / diagnostics). Carries an expiry and signature; broader response actions are deferred to later phases.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added optional idempotency_key to align with the command payload in agent-ws-frame and retry-safe command delivery."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command_version",
+    "command_id",
+    "tenant_id",
+    "agent_id",
+    "command_type",
+    "issued_by",
+    "issued_at",
+    "expires_at",
+    "trace_id"
+  ],
+  "properties": {
+    "command_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "command_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "type": ["string", "null"] },
+    "command_type": {
+      "type": "string",
+      "enum": ["collect_now", "update_policy", "restart", "diagnostics"]
+    },
+    "arguments": { "type": "object", "additionalProperties": true },
+    "issued_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "issued_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "expires_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "idempotency_key": {
+      "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey",
+      "description": "Optional command idempotency key; repeated delivery of the same command reuses it so the agent executes at most once."
+    },
+    "signature": { "type": ["string", "null"] },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "technique_id": "1110",
+  "technique_name": "Brute Force",
+  "tactic_ids": [
+    "TA0006"
+  ],
+  "document_id": "attack-T1110",
+  "chunk_id": "attack-T1110#1",
+  "chunk_version": "1.0.0",
+  "citation_uri": "https://attack.mitre.org/techniques/T1110/",
+  "snippet": "Adversaries may use brute force to gain access.",
+  "retrieval_score": 0.87,
+  "visibility": "public",
+  "kb_version": "1.0.0"
+}

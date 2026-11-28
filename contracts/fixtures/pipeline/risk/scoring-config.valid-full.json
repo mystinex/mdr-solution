@@ -1,0 +1,61 @@
+{
+  "config_id": "cfg-risk-default",
+  "config_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "scope": "tenant",
+  "status": "testing",
+  "factors": [
+    {
+      "name": "detection_confidence",
+      "weight": 0.35,
+      "source": "detection_confidence"
+    },
+    {
+      "name": "severity",
+      "weight": 0.35,
+      "source": "severity_id"
+    },
+    {
+      "name": "mitre",
+      "weight": 0.15,
+      "source": "mitre_mapping_confidence"
+    },
+    {
+      "name": "asset",
+      "weight": 0.15,
+      "source": "asset_criticality"
+    }
+  ],
+  "severity_ranges": [
+    {
+      "severity": "Low",
+      "min_score": 0,
+      "max_score": 29
+    },
+    {
+      "severity": "Medium",
+      "min_score": 30,
+      "max_score": 59
+    },
+    {
+      "severity": "High",
+      "min_score": 60,
+      "max_score": 79
+    },
+    {
+      "severity": "Critical",
+      "min_score": 80,
+      "max_score": 100
+    }
+  ],
+  "effective_from": "2026-11-26T08:00:00.000Z",
+  "description": "Acme tenant risk weighting.",
+  "confidence_weighting": {
+    "detection_confidence_weight": 0.7,
+    "mitre_confidence_weight": 0.3
+  },
+  "dedup_window_seconds": 300,
+  "allow_tenant_override": true,
+  "created_by": "analyst-admin-01",
+  "created_at": "2026-11-26T08:00:00.000Z"
+}

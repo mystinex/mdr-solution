@@ -1,0 +1,12 @@
+{
+  "event_template_id": "ET-WIN-4624",
+  "version": "1.0.0",
+  "status": "active",
+  "description": "Windows successful/failed logon.",
+  "mapping_status": "mapped",
+  "mapped_match": {
+    "class_uids": [
+      3002
+    ]
+  }
+}

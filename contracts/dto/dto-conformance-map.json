@@ -1,0 +1,310 @@
+{
+  "map_version": "1.0.0",
+  "generated_at": "2026-11-28T00:00:00.000Z",
+  "source_of_truth": "contracts/",
+  "mappings": [
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_module": "backend/src/mdr/models/gold.py",
+      "dto_class": "GoldEnvelope",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_module": "backend/src/mdr/models/gold.py",
+      "dto_class": "SourceProvenance",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/detection-finding.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "DetectionFinding",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/detection-finding.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "FindingPipelineContext",
+      "status": "match"
+    },
+    {
+      "schema": "contracts/pipeline/event-template.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "EventTemplate",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/pattern-map.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "PatternMap",
+      "status": "match"
+    },
+    {
+      "schema": "contracts/pipeline/pattern-template.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "PatternTemplate",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/correlation-map.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "CorrelationMap",
+      "status": "match"
+    },
+    {
+      "schema": "contracts/pipeline/correlation-template.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "CorrelationTemplate",
+      "status": "match"
+    },
+    {
+      "schema": "contracts/pipeline/correlation-signal.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "CorrelationSignal",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_module": "backend/src/mdr/models/pipeline.py",
+      "dto_class": "CorrelationWindowState",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/pipeline/dlq-envelope.schema.json",
+      "dto_module": "backend/src/mdr/models/envelope.py",
+      "dto_class": "DlqEnvelope",
+      "status": "drift"
+    },
+    {
+      "schema": "contracts/messaging/messaging-envelope.schema.json",
+      "dto_module": "backend/src/mdr/models/envelope.py",
+      "dto_class": "MessagingEnvelope",
+      "status": "drift"
+    }
+  ],
+  "drifts": [
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_class": "GoldEnvelope",
+      "field": "ocsf_event",
+      "drift_type": "looser_constraint",
+      "contract_expectation": "ocsf_event requires category_uid/category_name/class_uid/class_name/activity_id/activity_name/type_uid/time/timezone_offset/severity_id/status_id/metadata/device with constrained enums/consts.",
+      "dto_behavior": "ocsf_event is typed as dict[str, Any]; nested OCSF constraints are not validated.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false,
+      "note": "Add an OCSFEvent validator/model mirroring the contract before production ingestion."
+    },
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_class": "SourceProvenance",
+      "field": "ocsf_version",
+      "drift_type": "looser_constraint",
+      "contract_expectation": "const \"1.3.0\".",
+      "dto_behavior": "plain str defaulting to \"1.3.0\"; other versions accepted.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_class": "GoldEnvelope",
+      "field": "wrapper_version",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"1.0.0\" when omitted.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false,
+      "note": "Wire-validation path must reject payloads missing required fields; constructor defaults are acceptable only for trusted internal builds."
+    },
+    {
+      "schema": "contracts/gold/gold-envelope.schema.json",
+      "dto_class": "GoldEnvelope",
+      "field": "pipeline_context",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to {} when omitted.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/detection-finding.schema.json",
+      "dto_class": "DetectionFinding",
+      "field": "pipeline_context",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "default_factory supplies an empty context when omitted.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/detection-finding.schema.json",
+      "dto_class": "DetectionFinding",
+      "field": "severity",
+      "drift_type": "looser_type",
+      "contract_expectation": "optional severityName enum (Unknown/Informational/Low/Medium/High/Critical/Fatal/Other).",
+      "dto_behavior": "plain str | None; arbitrary strings accepted.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/event-template.schema.json",
+      "dto_class": "EventTemplate",
+      "field": "mapped_match/unmapped_match/source_attribute_schema",
+      "drift_type": "missing_conditional",
+      "contract_expectation": "mapping_status=mapped requires mapped_match; mapping_status=unmapped requires unmapped_match and source_attribute_schema.",
+      "dto_behavior": "No cross-field conditional validation.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false,
+      "note": "Add a model validator; invalid content must be rejected before activation."
+    },
+    {
+      "schema": "contracts/pipeline/pattern-template.schema.json",
+      "dto_class": "PatternTemplate",
+      "field": "emit_direct_detection/emit_correlation_signal",
+      "drift_type": "missing_conditional",
+      "contract_expectation": "At least one emission flag must be true (anyOf).",
+      "dto_behavior": "Accepts both flags false.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-signal.schema.json",
+      "dto_class": "CorrelationSignal",
+      "field": "signal_version",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"1.0.0\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-signal.schema.json",
+      "dto_class": "CorrelationSignal",
+      "field": "entity_context",
+      "drift_type": "missing_validator",
+      "contract_expectation": "minProperties 1 (at least one grouping entity attribute).",
+      "dto_behavior": "Empty EntityContext accepted because all fields are optional.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_class": "CorrelationWindowState",
+      "field": "state_version",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"1.0.0\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_class": "CorrelationWindowState",
+      "field": "late_event_allowance_seconds",
+      "drift_type": "missing_required",
+      "contract_expectation": "required (minimum 0).",
+      "dto_behavior": "defaulted to 0.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_class": "CorrelationWindowState",
+      "field": "matched_signals",
+      "drift_type": "missing_required",
+      "contract_expectation": "required array.",
+      "dto_behavior": "default_factory supplies [].",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_class": "CorrelationWindowState",
+      "field": "status",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"open\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/correlation-window-state.schema.json",
+      "dto_class": "CorrelationWindowState",
+      "field": "group_values",
+      "drift_type": "looser_type",
+      "contract_expectation": "values are string/integer/number/boolean/null.",
+      "dto_behavior": "dict[str, Any] accepts nested objects/arrays.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/dlq-envelope.schema.json",
+      "dto_class": "DlqEnvelope",
+      "field": "dlq_version",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"1.0.0\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/dlq-envelope.schema.json",
+      "dto_class": "DlqEnvelope",
+      "field": "failed_at",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "default_factory sets the current time.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/pipeline/dlq-envelope.schema.json",
+      "dto_class": "DlqEnvelope",
+      "field": "error_message",
+      "drift_type": "missing_required",
+      "contract_expectation": "required string.",
+      "dto_behavior": "defaulted to \"\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/messaging/messaging-envelope.schema.json",
+      "dto_class": "MessagingEnvelope",
+      "field": "envelope_version",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "defaulted to \"1.0.0\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/messaging/messaging-envelope.schema.json",
+      "dto_class": "MessagingEnvelope",
+      "field": "published_at",
+      "drift_type": "missing_required",
+      "contract_expectation": "required.",
+      "dto_behavior": "default_factory sets the current time.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/messaging/messaging-envelope.schema.json",
+      "dto_class": "MessagingEnvelope",
+      "field": "content_type",
+      "drift_type": "missing_required",
+      "contract_expectation": "required const \"application/json\".",
+      "dto_behavior": "defaulted to \"application/json\".",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    },
+    {
+      "schema": "contracts/messaging/messaging-envelope.schema.json",
+      "dto_class": "MessagingEnvelope",
+      "field": "producer",
+      "drift_type": "stricter_constraint",
+      "contract_expectation": "minLength 1 (no maximum).",
+      "dto_behavior": "Identifier alias enforces maxLength 128, rejecting contract-valid longer producers.",
+      "resolution": "backend_align_to_contract",
+      "blocking": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/retention-policy.schema.json",
+  "title": "RetentionPolicy",
+  "description": "Retention policy configuration with per-layer defaults/bounds, per-tenant overrides and a policy version (DAT-002). Bounds constrain tenant overrides; legal holds override deletion.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["retention_version", "policy_id", "policy_version", "scope", "data_layer", "default_retention_days", "min_retention_days", "max_retention_days", "updated_at", "trace_id"],
+  "properties": {
+    "retention_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "policy_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "scope": { "type": "string", "enum": ["platform", "tenant"] },
+    "tenant_id": { "type": ["string", "null"] },
+    "data_layer": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" },
+    "default_retention_days": { "type": "integer", "minimum": 1 },
+    "min_retention_days": { "type": "integer", "minimum": 1 },
+    "max_retention_days": { "type": "integer", "minimum": 1 },
+    "archive_after_days": { "type": ["integer", "null"], "minimum": 1 },
+    "delete_after_days": { "type": ["integer", "null"], "minimum": 1 },
+    "legal_hold_override": { "type": "boolean", "default": true },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

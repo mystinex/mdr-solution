@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/incident-notification-frame.schema.json",
+  "title": "IncidentNotificationFrame",
+  "description": "WebSocket push frame emitted to the analyst console when an incident is created or materially updated. Carries a monotonic per-tenant seq for catch-up/replay. Real-time UI only; not authoritative for incident state.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frame_version",
+    "frame_type",
+    "incident_id",
+    "tenant_id",
+    "seq",
+    "event",
+    "emitted_at",
+    "trace_id"
+  ],
+  "properties": {
+    "frame_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "frame_type": { "type": "string", "const": "incident_notification" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "event": {
+      "type": "string",
+      "enum": ["incident_created", "incident_updated", "status_change", "assignment_change", "false_positive_mark", "reopen", "retroactive_mitre_tag", "severity_change"]
+    },
+    "severity": { "type": ["string", "null"] },
+    "summary": { "type": ["string", "null"] },
+    "emitted_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

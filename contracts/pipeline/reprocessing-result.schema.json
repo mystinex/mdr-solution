@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/reprocessing-result.schema.json",
+  "title": "ReprocessingResult",
+  "description": "Outcome of a ReprocessingRequest including processed/skipped/failed counts, resulting mapping version, and an immutable audit reference. Tenant-isolated.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "result_id",
+    "result_version",
+    "request_id",
+    "tenant_id",
+    "status",
+    "counts",
+    "completed_at",
+    "audit_ref"
+  ],
+  "properties": {
+    "result_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "result_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/reprocessingStatus" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["processed", "skipped", "failed"],
+      "properties": {
+        "processed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "requarantined": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "new_mapping_version": { "type": ["string", "null"] },
+    "started_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "completed_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "audit_ref": { "type": "string", "minLength": 1 },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error_code", "count"],
+        "properties": {
+          "error_code": { "type": "string", "minLength": 1 },
+          "count": { "type": "integer", "minimum": 1 },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "pattern_map_id": "PM-WIN-LOGON",
+  "version": "1.0.0",
+  "status": "active",
+  "routes": [
+    {
+      "event_template_id": "ET-WIN-4624",
+      "pattern_template_ids": [
+        "PT-LOGON-001"
+      ]
+    }
+  ]
+}

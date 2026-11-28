@@ -1,0 +1,8 @@
+{
+  "payload_version": "1.0.0",
+  "type": "message",
+  "title": "New High incident",
+  "summary": "Brute force incident created.",
+  "severity": "High",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304"
+}

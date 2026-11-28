@@ -1,0 +1,61 @@
+{
+  "metrics_version": "1.0.0",
+  "report_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3310",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "collection_interval_seconds": 30,
+  "observed_at": "2026-11-27T08:00:00.000Z",
+  "samples": [
+    {
+      "metric": "cpu_percent",
+      "value": 12.75,
+      "unit": "percent",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "memory_used_mb",
+      "value": 148.5,
+      "unit": "megabytes",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "disk_used_percent",
+      "value": 61.2,
+      "unit": "percent",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "disk_free_mb",
+      "value": 20480,
+      "unit": "megabytes",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "buffer_disk_used_mb",
+      "value": 128,
+      "unit": "megabytes",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "events_per_second",
+      "value": 250,
+      "unit": "events_per_second",
+      "availability": "available",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    },
+    {
+      "metric": "disk_free_mb",
+      "value": null,
+      "unit": null,
+      "availability": "unavailable",
+      "sample_time": "2026-11-27T08:00:00.000Z"
+    }
+  ],
+  "trace_id": "trace-0000000000000001"
+}

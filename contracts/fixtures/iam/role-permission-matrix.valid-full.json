@@ -1,0 +1,57 @@
+{
+  "matrix_version": "1.0.0",
+  "matrix_id": "matrix-default",
+  "roles": [
+    {
+      "role": "platform_admin",
+      "scope": "platform",
+      "permissions": [
+        "tenants:manage",
+        "config:manage"
+      ],
+      "description": "Platform-wide administration"
+    },
+    {
+      "role": "msp_admin",
+      "scope": "assigned_tenants",
+      "permissions": [
+        "tenants:manage",
+        "incidents:read"
+      ]
+    },
+    {
+      "role": "tenant_admin",
+      "scope": "tenant",
+      "permissions": [
+        "users:manage",
+        "retention:manage"
+      ]
+    },
+    {
+      "role": "soc_analyst",
+      "scope": "tenant",
+      "permissions": [
+        "incidents:read",
+        "incidents:update"
+      ]
+    },
+    {
+      "role": "read_only_analyst",
+      "scope": "tenant",
+      "permissions": [
+        "incidents:read",
+        "telemetry:read"
+      ]
+    },
+    {
+      "role": "detection_content_admin",
+      "scope": "platform",
+      "permissions": [
+        "detection_content:validate",
+        "detection_content:activate"
+      ]
+    }
+  ],
+  "updated_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

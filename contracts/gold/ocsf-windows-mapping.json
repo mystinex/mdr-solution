@@ -1,0 +1,70 @@
+{
+  "mapping_id": "ocsf-windows-mvp",
+  "version": "0.1.0",
+  "ocsf_version": "1.3.0",
+  "windows_extension": "win@1.3.0",
+  "status": "APPROVED - PHASE 1 MVP",
+  "date": "2026-11-28",
+  "source_of_truth": "docs/architecture/MDR_Normalization_Architecture.md#61-windows-mvp-ocsf-mappings",
+  "notes": [
+    "Detection Finding (2004) is the detection engine output layer and is never a normalization target.",
+    "Defender malware alerts (1116-1119) are explicitly-unmapped; detection reads declared source attributes via the unmapped path.",
+    "Event Templates target a single class_uid; multi-class catalog templates are split.",
+    "B-4 fallback accepted 2026-11-28: Defender 5010-5012 map to 5019 state Other (99); PT-UC05-002/DET-S-036 inactive for MVP; raw fields in unmapped.defender.*."
+  ],
+  "mappings": [
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4624, "class_uid": 3002, "class_name": "Authentication", "activity_id": 1, "activity_name": "Logon", "notes": "status_id=1 Success" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4625, "class_uid": 3002, "class_name": "Authentication", "activity_id": 1, "activity_name": "Logon", "notes": "status_id=2 Failure; failure code in status_code" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4648, "class_uid": 3002, "class_name": "Authentication", "activity_id": 1, "activity_name": "Logon", "notes": "explicit-credential indicator in unmapped.windows.*" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4672, "class_uid": 3003, "class_name": "Authorize Session", "activity_id": 1, "activity_name": "Assign Privileges", "notes": "privileges[] from PrivilegeList" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4740, "class_uid": 3001, "class_name": "Account Change", "activity_id": 9, "activity_name": "Lock", "notes": "user = target account" },
+
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4720, "class_uid": 3001, "class_name": "Account Change", "activity_id": 1, "activity_name": "Create" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4722, "class_uid": 3001, "class_name": "Account Change", "activity_id": 2, "activity_name": "Enable" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4723, "class_uid": 3001, "class_name": "Account Change", "activity_id": 3, "activity_name": "Password Change" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4724, "class_uid": 3001, "class_name": "Account Change", "activity_id": 4, "activity_name": "Password Reset" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4725, "class_uid": 3001, "class_name": "Account Change", "activity_id": 5, "activity_name": "Disable" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4726, "class_uid": 3001, "class_name": "Account Change", "activity_id": 6, "activity_name": "Delete" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4738, "class_uid": 3001, "class_name": "Account Change", "activity_id": 99, "activity_name": "Other", "notes": "activity_name=UserAccountChanged (no generic modify enum)" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4741, "class_uid": 3001, "class_name": "Account Change", "activity_id": 1, "activity_name": "Create", "notes": "computer account" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4742, "class_uid": 3001, "class_name": "Account Change", "activity_id": 99, "activity_name": "Other", "notes": "activity_name=ComputerAccountChanged" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4767, "class_uid": 3001, "class_name": "Account Change", "activity_id": 99, "activity_name": "Other", "notes": "activity_name=AccountUnlocked (no Unlock enum)" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4728, "class_uid": 3006, "class_name": "Group Management", "activity_id": 3, "activity_name": "Add User", "notes": "global security group" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4732, "class_uid": 3006, "class_name": "Group Management", "activity_id": 3, "activity_name": "Add User", "notes": "local security group" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4756, "class_uid": 3006, "class_name": "Group Management", "activity_id": 3, "activity_name": "Add User", "notes": "universal security group" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4729, "class_uid": 3006, "class_name": "Group Management", "activity_id": 4, "activity_name": "Remove User", "notes": "global security group" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4733, "class_uid": 3006, "class_name": "Group Management", "activity_id": 4, "activity_name": "Remove User", "notes": "local security group" },
+
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4697, "class_uid": 201004, "class_name": "Windows Service Activity", "activity_id": 1, "activity_name": "Create", "notes": "win extension; actor from SubjectUserSid" },
+    { "channel": "System", "provider": "Service Control Manager", "event_id": 7045, "class_uid": 201004, "class_name": "Windows Service Activity", "activity_id": 1, "activity_name": "Create", "notes": "win extension; actor often absent" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4698, "class_uid": 1006, "class_name": "Scheduled Job Activity", "activity_id": 1, "activity_name": "Create" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4700, "class_uid": 1006, "class_name": "Scheduled Job Activity", "activity_id": 4, "activity_name": "Enable" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4701, "class_uid": 1006, "class_name": "Scheduled Job Activity", "activity_id": 5, "activity_name": "Disable" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4702, "class_uid": 1006, "class_name": "Scheduled Job Activity", "activity_id": 2, "activity_name": "Update" },
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 4688, "class_uid": 1007, "class_name": "Process Activity", "activity_id": 1, "activity_name": "Launch" },
+
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5000, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 2, "state_name": "Enabled" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5001, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 1, "state_name": "Disabled" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5004, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "notes": "ConfigurationChanged; raw setting/value in unmapped.defender.*" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5007, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "notes": "ConfigurationChanged; raw setting/value in unmapped.defender.*" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5010, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "notes": "B-4 fallback accepted 2026-11-28; PT-UC05-002/DET-S-036 inactive for MVP; raw fields in unmapped.defender.*" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5011, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "notes": "B-4 fallback accepted 2026-11-28; PT-UC05-002/DET-S-036 inactive for MVP; raw fields in unmapped.defender.*" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5012, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "notes": "B-4 fallback accepted 2026-11-28; PT-UC05-002/DET-S-036 inactive for MVP; raw fields in unmapped.defender.*" },
+    { "channel": "Microsoft-Windows-Windows Defender/Operational", "provider": "Microsoft-Windows-Windows Defender", "event_id": 5013, "class_uid": 5019, "class_name": "Device Config State Change", "activity_id": 1, "activity_name": "Log", "state_id": 99, "state_name": "Other", "action_id": 2, "action_name": "Denied", "disposition_id": 2, "disposition_name": "Blocked", "status_id": 2, "notes": "blocked attempt; never state Disabled" },
+
+    { "channel": "Security", "provider": "Microsoft-Windows-Security-Auditing", "event_id": 1102, "class_uid": 1008, "class_name": "Event Log Activity", "activity_id": 1, "activity_name": "Clear", "notes": "log_name=Security; log_type_id=1 OS" }
+  ],
+  "unmapped": [
+    {
+      "channel": "Microsoft-Windows-Windows Defender/Operational",
+      "provider": "Microsoft-Windows-Windows Defender",
+      "event_ids": [1116, 1117, 1118, 1119],
+      "mapping_status": "unmapped",
+      "unmapped_reason": "no_ocsf_class",
+      "event_template_id": "ET-DEF-001",
+      "required_source_attributes": ["event_id", "threat_name", "severity", "action", "action_success"],
+      "derived_correlation_keys": ["threat_key"],
+      "notes": "Never normalized into Detection Finding (2004). 1116=unknown, 1117=succeeded, 1118=failed, 1119=critically_failed."
+    }
+  ]
+}

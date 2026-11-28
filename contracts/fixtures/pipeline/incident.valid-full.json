@@ -1,0 +1,67 @@
+{
+  "incident_version": "1.0.0",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "status": "open",
+  "title": "Brute force leading to successful logon",
+  "description": "5 failed logons then a success.",
+  "severity": "High",
+  "severity_id": 4,
+  "risk_score": 82.5,
+  "origin_type": "correlated_sequence",
+  "classification_category": "mitre_attack",
+  "classification_reason": "T1110 corroborated by evidence.",
+  "finding_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3303"
+  ],
+  "finding_count": 1,
+  "primary_device_id": "win-endpoint-0001",
+  "agent_ids": [
+    "agent-win-0001"
+  ],
+  "assignee": "analyst-01",
+  "first_seen": "2026-11-25T12:34:56.789Z",
+  "last_seen": "2026-11-25T12:34:57.100Z",
+  "created_at": "2026-11-26T08:00:00.000Z",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-incident-3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "findings": [
+    {
+      "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+      "risk_score": 82.5,
+      "severity": "High",
+      "enrichment_status": "completed",
+      "detection_confidence": 0.9,
+      "mitre_mapping_confidence": 0.6,
+      "origin_type": "correlated_sequence"
+    }
+  ],
+  "rag_suggested_techniques": [
+    {
+      "technique_id": "T1110",
+      "name": "Brute Force",
+      "tactic": "TA0006",
+      "confidence": 0.6,
+      "knowledge_ref": "attack-T1110#1"
+    }
+  ],
+  "confirmed_mitre_techniques": [
+    {
+      "technique_id": "T1110",
+      "name": "Brute Force",
+      "attached_by": "analyst-01",
+      "attached_at_utc": "2026-11-26T08:00:00.000Z",
+      "rationale": "Confirmed by evidence."
+    }
+  ],
+  "timeline": [
+    {
+      "event_time": "2026-11-25T12:34:56.789Z",
+      "event_type": "finding_created",
+      "source": "detection"
+    }
+  ],
+  "false_positive": false,
+  "consolidation_policy_version": "1.0.0"
+}

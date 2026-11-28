@@ -1,0 +1,46 @@
+{
+  "envelope_version": "1.0.0",
+  "message_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3311",
+  "stream": "mdr.dlq",
+  "tenant_id": "tenant-acme-001",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "published_at": "2026-11-27T08:00:00.000Z",
+  "producer": "mdr-dlq-replayer",
+  "schema_ref": "https://mdr.local/contracts/silver/silver-envelope.schema.json@1.0.0",
+  "content_type": "application/json",
+  "content_encoding": "utf-8",
+  "payload": {
+    "silver_version": "1.0.0",
+    "tenant_id": "tenant-acme-001",
+    "agent_id": "agent-win-0001",
+    "device_id": "win-endpoint-0001",
+    "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    "event_time": "2026-11-27T07:59:00.000Z",
+    "collection_time": "2026-11-27T07:59:01.000Z",
+    "priority": "P1",
+    "trace_id": "trace-0000000000000001",
+    "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    "source_provenance": {
+      "os_type": "windows",
+      "collector_channel": "Security",
+      "provider": "Microsoft-Windows-Security-Auditing",
+      "source_event_id": 4624
+    },
+    "payload": {
+      "EventID": 4624,
+      "TargetUserName": "alice"
+    }
+  },
+  "partition_key": "tenant-acme-001:win-endpoint-0001",
+  "correlation_id": "corr-3f2504e0",
+  "causation_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3306",
+  "reply_to": null,
+  "headers": {
+    "origin": "dlq-replay"
+  },
+  "attempt": 3,
+  "redelivered": true,
+  "original_stream": "mdr.silver.ingest",
+  "dlq_ref": "mdr.dlq/2026-11-27/3f2504e0"
+}

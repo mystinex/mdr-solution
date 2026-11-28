@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/silver/silver-envelope.schema.json",
+  "title": "SilverEventEnvelope",
+  "description": "Agent-produced Silver JSON transport envelope (Bronze-decoded + endpoint/agent metadata). Backend ingestion validates this before Gold normalization. Telemetry fields are untrusted input.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "silver_version",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "event_id",
+    "event_time",
+    "collection_time",
+    "priority",
+    "source_provenance",
+    "payload",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "silver_version": {
+      "$ref": "../common/definitions.schema.json#/$defs/schemaVersion"
+    },
+    "tenant_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/tenantId"
+    },
+    "agent_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/identifier"
+    },
+    "device_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/identifier"
+    },
+    "event_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/uuid"
+    },
+    "event_time": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Endpoint event occurrence time in UTC (endpoint clock)."
+    },
+    "collection_time": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Agent collection time in UTC."
+    },
+    "priority": {
+      "$ref": "../common/definitions.schema.json#/$defs/priority"
+    },
+    "trace_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/traceId"
+    },
+    "idempotency_key": {
+      "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey"
+    },
+    "source_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os_type", "collector_channel", "provider"],
+      "properties": {
+        "os_type": {
+          "$ref": "../common/definitions.schema.json#/$defs/osType"
+        },
+        "collector_channel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Windows log channel or ETW session, e.g. Security, System, Microsoft-Windows-Windows Defender/Operational."
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source provider, e.g. Microsoft-Windows-Security-Auditing."
+        },
+        "source_event_id": {
+          "type": ["integer", "null"],
+          "description": "Native source event id (e.g. Windows 4624)."
+        },
+        "raw_ref": {
+          "type": ["string", "null"],
+          "description": "Reference to the archived Bronze raw payload."
+        },
+        "bronze_ref": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "device_context": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional endpoint context supplied by the agent device profile.",
+      "properties": {
+        "hostname": { "type": ["string", "null"] },
+        "os_name": { "type": ["string", "null"] },
+        "os_version": { "type": ["string", "null"] },
+        "ip_addresses": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Bronze-decoded structured event fields needed for enrichment and routing. Untrusted; never executed."
+    }
+  }
+}

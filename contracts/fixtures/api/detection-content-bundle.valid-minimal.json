@@ -1,0 +1,17 @@
+{
+  "bundle_version": "1.0.0",
+  "bundle_kind": "detection_content_bundle",
+  "scope": "platform",
+  "checksum": {
+    "algorithm": "sha256",
+    "value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "items": [
+    {
+      "content_kind": "event_template",
+      "content_id": "ET-WIN-4624",
+      "version": "1.0.0",
+      "body": {}
+    }
+  ]
+}

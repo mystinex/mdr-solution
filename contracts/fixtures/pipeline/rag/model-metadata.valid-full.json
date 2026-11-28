@@ -1,0 +1,11 @@
+{
+  "provider": "openai",
+  "model_id": "gpt-4o-mini",
+  "model_version": "2026-01",
+  "prompt_template_id": "mitre-enrich",
+  "prompt_template_version": "1.0.0",
+  "temperature": 0.2,
+  "max_tokens": 1024,
+  "inference_time_ms": 850,
+  "generated_at": "2026-11-26T08:00:00.000Z"
+}

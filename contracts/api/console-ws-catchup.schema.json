@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/console-ws-catchup.schema.json",
+  "title": "ConsoleWsCatchup",
+  "description": "Response to a console WebSocket catch-up request: replays retained incident-notification frames for the tenant plus a truncation flag when the requested range predates retained history, and the next cursor seq.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catchup_version",
+    "tenant_id",
+    "requested_since_seq",
+    "retained_from_seq",
+    "next_seq",
+    "catchup_truncated",
+    "frames"
+  ],
+  "properties": {
+    "catchup_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "requested_since_seq": { "type": "integer", "minimum": 0 },
+    "retained_from_seq": { "type": "integer", "minimum": 0 },
+    "next_seq": { "type": "integer", "minimum": 0 },
+    "catchup_truncated": {
+      "type": "boolean",
+      "description": "True when requested_since_seq predates retained history; client must resync state."
+    },
+    "frames": {
+      "type": "array",
+      "items": { "$ref": "../pipeline/incident-notification-frame.schema.json" }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "envelope_version": "1.0.0",
+  "message_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3311",
+  "stream": "mdr.silver.ingest",
+  "tenant_id": "tenant-acme-001",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "published_at": "2026-11-27T08:00:00.000Z",
+  "producer": "mdr-gateway",
+  "schema_ref": "https://mdr.local/contracts/silver/silver-envelope.schema.json@1.0.0",
+  "content_type": "text/plain",
+  "payload": {}
+}

@@ -1,0 +1,11 @@
+{
+  "rate_limit_version": "1.0.0",
+  "scope": "tenant",
+  "limit": 6000,
+  "remaining": 0,
+  "reset_at": "2026-11-27T09:00:00.000Z",
+  "retry_after_seconds": 12,
+  "per_user_default": 600,
+  "per_tenant_default": 6000,
+  "window_seconds": 60
+}

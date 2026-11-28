@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/rate-limit.schema.json",
+  "title": "RateLimit",
+  "description": "Rate-limit response headers and quota configuration for Console/Platform API. Two layers: per-user (default 600 req/min) and per-tenant (default 6000 req/min), configurable per tenant and per user/service identity. Redis sliding-window counters; on exhaustion return 429 with Retry-After and X-RateLimit-* guidance.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rate_limit_version", "scope", "limit", "remaining", "reset_at"],
+  "properties": {
+    "rate_limit_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "scope": {
+      "type": "string",
+      "enum": ["user", "tenant"],
+      "description": "Which limit layer this response describes."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Configured maximum requests in the window."
+    },
+    "remaining": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Requests remaining in the current window."
+    },
+    "reset_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Time at which the window resets."
+    },
+    "retry_after_seconds": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Present on 429 responses."
+    },
+    "per_user_default": { "type": "integer", "minimum": 1, "default": 600 },
+    "per_tenant_default": { "type": "integer", "minimum": 1, "default": 6000 },
+    "window_seconds": { "type": "integer", "minimum": 1, "default": 60 }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "error_code": "SCHEMA_VALIDATION_FAILED",
+  "message": "Silver envelope failed validation.",
+  "trace_id": "trace-0000000000000001",
+  "details": [
+    {
+      "field": "event_time",
+      "reason": "not UTC",
+      "rejected_value_summary": "2026-11-25 12:34"
+    }
+  ]
+}

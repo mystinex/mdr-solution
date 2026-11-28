@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/detection-content-validate-request.schema.json",
+  "title": "DetectionContentValidateRequest",
+  "description": "Console request to schema-validate a candidate detection-content version before activation. Validation is stateless and does not persist or activate the content. Tenant-scoped; authorized and audited.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "content_kind",
+    "content_id",
+    "version",
+    "scope",
+    "tenant_id",
+    "content",
+    "requested_by",
+    "requested_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "content_kind": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" },
+    "content_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "scope": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" },
+    "tenant_id": { "type": ["string", "null"] },
+    "content": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Candidate content object to validate against its canonical schema. Untrusted."
+    },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

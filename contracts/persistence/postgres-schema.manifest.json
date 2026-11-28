@@ -1,0 +1,4449 @@
+{
+  "contract_version": "0.1.1",
+  "engine": "postgresql",
+  "engine_version": "16",
+  "schema_name": "mdr",
+  "phase": "phase_1_mvp",
+  "timezone_policy": "UTC",
+  "migration_policy": "forward_only",
+  "tenant_key_column": "tenant_id",
+  "tables": [
+    {
+      "name": "tenants",
+      "purpose": "Tenant registry and lifecycle state (IAM-001).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant display name."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "Lifecycle: provisioning/active/suspended/offboarding/deleted."
+        },
+        {
+          "name": "region",
+          "type": "text",
+          "nullable": true,
+          "description": "Data-residency region identifier (Phase 2+ multi-region)."
+        },
+        {
+          "name": "suspended_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Suspension time (UTC)."
+        },
+        {
+          "name": "offboarded_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Offboarding completion time (UTC)."
+        },
+        {
+          "name": "retention_override_days",
+          "type": "integer",
+          "nullable": true,
+          "description": "Tenant retention override (days)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "users",
+      "purpose": "Tenant users and lifecycle state (IAM-003).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "User identifier."
+        },
+        {
+          "name": "email",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Login email (unique per tenant).",
+          "type_args": "(320)"
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "nullable": true,
+          "description": "Display name."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "Lifecycle: invited/active/locked/disabled."
+        },
+        {
+          "name": "roles",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Canonical role assignments."
+        },
+        {
+          "name": "password_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Argon2id password hash (never reversible)."
+        },
+        {
+          "name": "mfa_enrolled",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Whether TOTP MFA is enrolled.",
+          "default": false
+        },
+        {
+          "name": "failed_login_count",
+          "type": "integer",
+          "nullable": false,
+          "description": "Consecutive failed logins.",
+          "default": 0
+        },
+        {
+          "name": "locked_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Lockout expiry (UTC)."
+        },
+        {
+          "name": "session_epoch",
+          "type": "integer",
+          "nullable": false,
+          "description": "Session epoch for immediate invalidation.",
+          "default": 0
+        },
+        {
+          "name": "last_login_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Last successful login (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "user_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "users_email_unique",
+          "columns": [
+            "tenant_id",
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "role_catalogue",
+      "purpose": "Canonical platform role-to-permission matrix (IAM-004).",
+      "data_class": "iam",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false,
+          "description": "Canonical role identifier."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "description": "Role description."
+        },
+        {
+          "name": "permissions",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Granted permission slugs (deny-by-default)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "role"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "user_sessions",
+      "purpose": "Console sessions / refresh-token rotation and revocation (IAM-006).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Session identifier."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Owning user."
+        },
+        {
+          "name": "refresh_token_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Hashed opaque refresh token."
+        },
+        {
+          "name": "session_epoch",
+          "type": "integer",
+          "nullable": false,
+          "description": "Epoch; bump revokes all access tokens."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "active/revoked/expired."
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Issue time (UTC)."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Absolute expiry (UTC)."
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Revocation time (UTC)."
+        },
+        {
+          "name": "ip_address",
+          "type": "inet",
+          "nullable": true,
+          "description": "Client IP."
+        },
+        {
+          "name": "user_agent",
+          "type": "text",
+          "nullable": true,
+          "description": "Client user agent."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "session_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "user_sessions_tenant_user",
+          "columns": [
+            "tenant_id",
+            "user_id",
+            "issued_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mfa_credentials",
+      "purpose": "TOTP and recovery-code MFA material (IAM-003).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "mfa_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "MFA credential identifier."
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Owning user."
+        },
+        {
+          "name": "method",
+          "type": "text",
+          "nullable": false,
+          "description": "totp/recovery_code."
+        },
+        {
+          "name": "secret_ref",
+          "type": "text",
+          "nullable": false,
+          "description": "Secret-manager reference for the TOTP seed."
+        },
+        {
+          "name": "recovery_codes_hash",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Hashed recovery codes."
+        },
+        {
+          "name": "enrolled_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Enrollment time (UTC)."
+        },
+        {
+          "name": "last_used_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Last successful use (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "mfa_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "mfa_credentials_tenant_user",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "delegation_grants",
+      "purpose": "MSP delegation grants (IAM-005).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "grant_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Delegation grant identifier."
+        },
+        {
+          "name": "msp_user_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Delegated MSP user."
+        },
+        {
+          "name": "permissions",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Granted permission subset."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/active/revoked/expired."
+        },
+        {
+          "name": "basis",
+          "type": "text",
+          "nullable": false,
+          "description": "Reason/basis for the grant."
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Granting principal."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Grant expiry (UTC)."
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Revocation time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "grant_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "delegation_grants_tenant_msp",
+          "columns": [
+            "tenant_id",
+            "msp_user_id",
+            "status"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agent_enrollment_credentials",
+      "purpose": "Single-use, time-bounded agent enrollment credentials (IAM-002).",
+      "data_class": "iam",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "enrollment_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Enrollment credential identifier."
+        },
+        {
+          "name": "credential_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Hashed single-use enrollment secret."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/consumed/expired/revoked."
+        },
+        {
+          "name": "issued_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Issuing principal."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Expiry (UTC)."
+        },
+        {
+          "name": "consumed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Consumption time (UTC)."
+        },
+        {
+          "name": "consumed_agent_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Agent bound on consumption."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "enrollment_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "agent_enrollment_tenant_status",
+          "columns": [
+            "tenant_id",
+            "status",
+            "expires_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agents",
+      "purpose": "Endpoint agent registry and connectivity state (AGT/BKD).",
+      "data_class": "config",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "agent_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Server-generated agent identifier."
+        },
+        {
+          "name": "device_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Server-generated device identifier."
+        },
+        {
+          "name": "hostname",
+          "type": "text",
+          "nullable": true,
+          "description": "Reported hostname."
+        },
+        {
+          "name": "os_type",
+          "type": "text",
+          "nullable": false,
+          "description": "OS discriminator (windows/linux/macos; Phase 2+ seam)."
+        },
+        {
+          "name": "agent_version",
+          "type": "varchar",
+          "nullable": true,
+          "description": "Agent version.",
+          "type_args": "(32)"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "description": "online/degraded/offline."
+        },
+        {
+          "name": "policy_version",
+          "type": "varchar",
+          "nullable": true,
+          "description": "Active policy version.",
+          "type_args": "(32)"
+        },
+        {
+          "name": "enrolled_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Enrollment time (UTC)."
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last heartbeat (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "agent_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "agents_tenant_state",
+          "columns": [
+            "tenant_id",
+            "state",
+            "last_seen_at"
+          ]
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": "agents_device_unique",
+          "columns": [
+            "tenant_id",
+            "device_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "purpose": "Device profile snapshots (AGT-003).",
+      "data_class": "config",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "device_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Server-generated device identifier."
+        },
+        {
+          "name": "hostname",
+          "type": "text",
+          "nullable": true,
+          "description": "Reported hostname."
+        },
+        {
+          "name": "os_type",
+          "type": "text",
+          "nullable": false,
+          "description": "OS discriminator."
+        },
+        {
+          "name": "os_version",
+          "type": "text",
+          "nullable": true,
+          "description": "OS version string."
+        },
+        {
+          "name": "profile",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Latest device profile snapshot (untrusted)."
+        },
+        {
+          "name": "first_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "First observation (UTC)."
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last observation (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "device_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "agent_health_reports",
+      "purpose": "Append-only agent health and resource-metric reports.",
+      "data_class": "operational",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "report_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Health report identifier."
+        },
+        {
+          "name": "agent_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Reporting agent."
+        },
+        {
+          "name": "device_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Reporting device."
+        },
+        {
+          "name": "reported_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Report time (UTC); partition key."
+        },
+        {
+          "name": "health",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Health/state snapshot."
+        },
+        {
+          "name": "resource_metrics",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Resource metrics with availability markers."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "report_id",
+        "reported_at"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "agent_health_tenant_agent_time",
+          "columns": [
+            "tenant_id",
+            "agent_id",
+            "reported_at"
+          ]
+        }
+      ],
+      "partitioning": {
+        "strategy": "range",
+        "partition_key": "reported_at",
+        "granularity": "monthly",
+        "retention_drop": true,
+        "notes": "Monthly partitions; retention drops whole partitions."
+      }
+    },
+    {
+      "name": "gold_events",
+      "purpose": "Immutable Gold OCSF events (system of record; ocsf_event never mutated).",
+      "data_class": "gold",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Silver/Gold event identifier."
+        },
+        {
+          "name": "agent_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Originating agent."
+        },
+        {
+          "name": "device_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Originating device."
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Distributed trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Idempotency key.",
+          "type_args": "(256)"
+        },
+        {
+          "name": "wrapper_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Gold wrapper version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "event_time",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Endpoint event time (UTC); partition key."
+        },
+        {
+          "name": "ingest_time",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Backend ingest time (UTC)."
+        },
+        {
+          "name": "os_type",
+          "type": "text",
+          "nullable": false,
+          "description": "OS discriminator (Phase 2+ seam)."
+        },
+        {
+          "name": "device_uid",
+          "type": "text",
+          "nullable": true,
+          "description": "OCSF device.uid mirror.",
+          "ocsf_path": "device.uid"
+        },
+        {
+          "name": "class_uid",
+          "type": "integer",
+          "nullable": true,
+          "description": "OCSF class_uid.",
+          "ocsf_path": "class_uid"
+        },
+        {
+          "name": "class_name",
+          "type": "text",
+          "nullable": true,
+          "description": "OCSF class_name.",
+          "ocsf_path": "class_name"
+        },
+        {
+          "name": "activity_id",
+          "type": "integer",
+          "nullable": true,
+          "description": "OCSF activity_id.",
+          "ocsf_path": "activity_id"
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": true,
+          "description": "OCSF severity_id.",
+          "ocsf_path": "severity_id"
+        },
+        {
+          "name": "status_id",
+          "type": "smallint",
+          "nullable": true,
+          "description": "OCSF status_id.",
+          "ocsf_path": "status_id"
+        },
+        {
+          "name": "mapping_status",
+          "type": "text",
+          "nullable": false,
+          "description": "mapped/unmapped."
+        },
+        {
+          "name": "ocsf_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Pinned OCSF version (1.3.0).",
+          "type_args": "(16)"
+        },
+        {
+          "name": "ocsf_event",
+          "type": "jsonb",
+          "nullable": true,
+          "description": "Immutable OCSF event (mapped)."
+        },
+        {
+          "name": "unmapped",
+          "type": "jsonb",
+          "nullable": true,
+          "description": "Preserved unmapped source attributes."
+        },
+        {
+          "name": "unmapped_reason",
+          "type": "text",
+          "nullable": true,
+          "description": "Reason when mapping_status=unmapped."
+        },
+        {
+          "name": "source_provenance",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Provenance (raw_ref/silver_ref/mapping_version)."
+        },
+        {
+          "name": "pipeline_context",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Mutable downstream stage outputs."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "event_id",
+        "event_time"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "gold_events_tenant_device_time",
+          "columns": [
+            "tenant_id",
+            "device_id",
+            "event_time"
+          ]
+        },
+        {
+          "name": "gold_events_tenant_class_time",
+          "columns": [
+            "tenant_id",
+            "class_uid",
+            "event_time"
+          ]
+        },
+        {
+          "name": "gold_events_ocsf_gin",
+          "columns": [
+            "ocsf_event"
+          ],
+          "method": "gin",
+          "description": "GIN for attribute queries."
+        }
+      ],
+      "partitioning": {
+        "strategy": "range",
+        "partition_key": "event_time",
+        "granularity": "monthly",
+        "retention_drop": true,
+        "notes": "30-day Gold retention via partition drop after archive."
+      }
+    },
+    {
+      "name": "detection_findings",
+      "purpose": "Unified DetectionFinding output (single or correlated).",
+      "data_class": "detection",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "finding_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Finding identifier."
+        },
+        {
+          "name": "agent_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Agent."
+        },
+        {
+          "name": "device_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Device."
+        },
+        {
+          "name": "origin_type",
+          "type": "text",
+          "nullable": false,
+          "description": "single_pattern/correlated_sequence."
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": false,
+          "description": "OCSF severity id."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "detection_confidence",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Detection confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "event_ids",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Contributing Gold event ids."
+        },
+        {
+          "name": "rule_refs",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Event/pattern/correlation rule references."
+        },
+        {
+          "name": "evidence_refs",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Evidence references."
+        },
+        {
+          "name": "pipeline_context",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Enrichment/risk/classification context."
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Idempotency key.",
+          "type_args": "(256)"
+        },
+        {
+          "name": "detected_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Detection time (UTC); partition key."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "finding_id",
+        "detected_at"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "detection_findings_tenant_device",
+          "columns": [
+            "tenant_id",
+            "device_id",
+            "detected_at"
+          ]
+        },
+        {
+          "name": "detection_findings_tenant_severity",
+          "columns": [
+            "tenant_id",
+            "severity_id",
+            "detected_at"
+          ]
+        }
+      ],
+      "partitioning": {
+        "strategy": "range",
+        "partition_key": "detected_at",
+        "granularity": "monthly",
+        "retention_drop": true,
+        "notes": "180-day detection retention via partition drop after archive."
+      }
+    },
+    {
+      "name": "detection_content_versions",
+      "purpose": "Versioned detection content (event/pattern/correlation templates + maps).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "content_version_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Content version identifier."
+        },
+        {
+          "name": "content_kind",
+          "type": "text",
+          "nullable": false,
+          "description": "event_template/pattern_map/pattern_template/correlation_map/correlation_template/detection_content_bundle."
+        },
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Stable content identifier."
+        },
+        {
+          "name": "version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Semantic content version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "nullable": false,
+          "description": "platform/tenant."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for platform).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id for tenant-scoped content."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "draft/testing/active/deprecated."
+        },
+        {
+          "name": "body",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Canonical content document."
+        },
+        {
+          "name": "checksum",
+          "type": "varchar",
+          "nullable": false,
+          "description": "SHA-256 of canonical body.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Author principal."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "content_version_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "detection_content_natural_unique",
+          "columns": [
+            "content_kind",
+            "content_id",
+            "version",
+            "scope",
+            "tenant_key"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "detection_content_activation",
+      "purpose": "Per-scope active-version pointers with optimistic-concurrency etag.",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "activation_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Activation record identifier."
+        },
+        {
+          "name": "content_kind",
+          "type": "text",
+          "nullable": false,
+          "description": "Content kind."
+        },
+        {
+          "name": "content_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Content identifier."
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "nullable": false,
+          "description": "platform/tenant."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for platform).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id for tenant-scoped activation."
+        },
+        {
+          "name": "active_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Active content version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "previous_version",
+          "type": "varchar",
+          "nullable": true,
+          "description": "Prior active version for rollback.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "etag",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Optimistic-concurrency token.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "activated_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Activating principal."
+        },
+        {
+          "name": "activated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Activation time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "activation_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "detection_content_activation_unique",
+          "columns": [
+            "content_kind",
+            "content_id",
+            "scope",
+            "tenant_key"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quarantine_records",
+      "purpose": "Append-only quarantine of permanently failed pipeline items.",
+      "data_class": "detection",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "quarantine_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Quarantine record identifier."
+        },
+        {
+          "name": "source_stage",
+          "type": "text",
+          "nullable": false,
+          "description": "Pipeline stage that failed."
+        },
+        {
+          "name": "source_stream",
+          "type": "text",
+          "nullable": false,
+          "description": "Logical stream consumed."
+        },
+        {
+          "name": "consumer_group",
+          "type": "text",
+          "nullable": false,
+          "description": "Consumer group identity."
+        },
+        {
+          "name": "failure_category",
+          "type": "text",
+          "nullable": false,
+          "description": "Normalized failure class."
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "nullable": false,
+          "description": "Stable error code."
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "nullable": false,
+          "description": "Human-readable error."
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "nullable": false,
+          "description": "Attempt at quarantine.",
+          "default": 1
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Idempotency key.",
+          "type_args": "(256)"
+        },
+        {
+          "name": "original_envelope",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Verbatim original envelope (untrusted)."
+        },
+        {
+          "name": "quarantine_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "Archive reference for raw payload."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "quarantine_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "quarantine_tenant_stage",
+          "columns": [
+            "tenant_id",
+            "source_stage",
+            "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reprocessing_requests",
+      "purpose": "OCSF/mapping reprocessing requests (ADR-0012).",
+      "data_class": "operational",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Reprocessing request identifier."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "queued/running/completed/completed_with_errors/failed."
+        },
+        {
+          "name": "scope",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Reprocessing scope (time range/device/class)."
+        },
+        {
+          "name": "target_ocsf_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Target OCSF version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "requested_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Requesting principal."
+        },
+        {
+          "name": "requested_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Request time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "request_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "reprocessing_results",
+      "purpose": "Append-only reprocessing outcomes.",
+      "data_class": "operational",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "result_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Result identifier."
+        },
+        {
+          "name": "request_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Originating request."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "completed/completed_with_errors/failed."
+        },
+        {
+          "name": "processed_count",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Reprocessed event count.",
+          "default": 0
+        },
+        {
+          "name": "failed_count",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Failed event count.",
+          "default": 0
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Per-class outcomes."
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Completion time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "result_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true
+    },
+    {
+      "name": "risk_scores",
+      "purpose": "Deterministic risk scoring output (RSK).",
+      "data_class": "detection",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "assessment_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Risk assessment identifier."
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated Gold event."
+        },
+        {
+          "name": "finding_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated finding."
+        },
+        {
+          "name": "risk_score",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Overall risk score 0..100.",
+          "type_args": "(5,2)"
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": false,
+          "description": "Severity id."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "detection_confidence",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Detection confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "mitre_mapping_confidence",
+          "type": "numeric",
+          "nullable": true,
+          "description": "MITRE mapping confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "classification_category",
+          "type": "text",
+          "nullable": false,
+          "description": "MITRE/non-MITRE category."
+        },
+        {
+          "name": "classification_reason",
+          "type": "text",
+          "nullable": false,
+          "description": "Deterministic classification reason."
+        },
+        {
+          "name": "factors",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Contributing factors {name,weight,value,reason}."
+        },
+        {
+          "name": "config_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Scoring config version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "calculated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Calculation time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "assessment_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "risk_scores_tenant_event",
+          "columns": [
+            "tenant_id",
+            "event_id"
+          ]
+        },
+        {
+          "name": "risk_scores_tenant_score",
+          "columns": [
+            "tenant_id",
+            "risk_score"
+          ]
+        },
+        {
+          "name": "risk_scores_tenant_calculated",
+          "columns": [
+            "tenant_id",
+            "calculated_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scoring_configs",
+      "purpose": "Versioned risk scoring configuration (tenant or global default).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "config_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Scoring config identifier."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for global default).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id (NULL for global default)."
+        },
+        {
+          "name": "config_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Config version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Whether active.",
+          "default": false
+        },
+        {
+          "name": "config",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Scoring rules, weights, severity ranges."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "description": "Human-readable description."
+        },
+        {
+          "name": "changed_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Last modifier."
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last modification (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "config_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "scoring_configs_unique",
+          "columns": [
+            "tenant_key",
+            "config_version"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "evidence_dedup",
+      "purpose": "Evidence deduplication windows (RSK).",
+      "data_class": "detection",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "dedup_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Dedup entry identifier."
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated event."
+        },
+        {
+          "name": "evidence_ref",
+          "type": "text",
+          "nullable": false,
+          "description": "Evidence reference."
+        },
+        {
+          "name": "assessment_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Assessment window identifier."
+        },
+        {
+          "name": "assessment_window_start",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Window start (UTC)."
+        },
+        {
+          "name": "assessment_window_end",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Window end (UTC)."
+        },
+        {
+          "name": "times_counted",
+          "type": "integer",
+          "nullable": false,
+          "description": "Times counted.",
+          "default": 1
+        },
+        {
+          "name": "first_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "First seen (UTC)."
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last seen (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "dedup_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "evidence_dedup_tenant_window",
+          "columns": [
+            "tenant_id",
+            "assessment_window_start",
+            "assessment_window_end"
+          ]
+        }
+      ],
+      "unique_constraints": [
+        {
+          "name": "evidence_dedup_unique",
+          "columns": [
+            "tenant_id",
+            "event_id",
+            "evidence_ref",
+            "assessment_window_start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "risk_explanations",
+      "purpose": "Human-readable risk factor explanations (RSK).",
+      "data_class": "detection",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "factor_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Explanation identifier."
+        },
+        {
+          "name": "assessment_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated assessment."
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "description": "Factor explanation."
+        },
+        {
+          "name": "supporting_evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Supporting evidence references."
+        },
+        {
+          "name": "attck_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "ATT&CK technique id, if applicable."
+        },
+        {
+          "name": "confidence",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Factor confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "factor_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "incidents",
+      "purpose": "Consolidated actionable incidents (INC).",
+      "data_class": "incident",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Incident identifier."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "new/open/investigating/resolved/closed."
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "description": "Incident title."
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "description": "Incident summary."
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": false,
+          "description": "Severity id."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "risk_score",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Incident risk score 0..100.",
+          "type_args": "(5,2)"
+        },
+        {
+          "name": "origin_type",
+          "type": "text",
+          "nullable": false,
+          "description": "single_pattern/correlated_sequence/mixed/non_mitre."
+        },
+        {
+          "name": "classification_category",
+          "type": "text",
+          "nullable": false,
+          "description": "MITRE/non-MITRE category."
+        },
+        {
+          "name": "classification_reason",
+          "type": "text",
+          "nullable": true,
+          "description": "Deterministic classification reason."
+        },
+        {
+          "name": "finding_count",
+          "type": "integer",
+          "nullable": false,
+          "description": "Contributing finding count.",
+          "default": 1
+        },
+        {
+          "name": "primary_device_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Primary device."
+        },
+        {
+          "name": "assignee",
+          "type": "text",
+          "nullable": true,
+          "description": "Assigned analyst."
+        },
+        {
+          "name": "false_positive",
+          "type": "boolean",
+          "nullable": false,
+          "description": "False-positive flag.",
+          "default": false
+        },
+        {
+          "name": "false_positive_rationale",
+          "type": "text",
+          "nullable": true,
+          "description": "False-positive rationale."
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "description": "Resolution summary."
+        },
+        {
+          "name": "closure_reason",
+          "type": "text",
+          "nullable": true,
+          "description": "Closure reason."
+        },
+        {
+          "name": "rag_suggested_techniques",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "RAG-suggested ATT&CK techniques."
+        },
+        {
+          "name": "confirmed_mitre_techniques",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Analyst-confirmed ATT&CK techniques."
+        },
+        {
+          "name": "classification_history",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Preserved classification history."
+        },
+        {
+          "name": "timeline",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Ordered incident timeline."
+        },
+        {
+          "name": "consolidation_policy_version",
+          "type": "varchar",
+          "nullable": true,
+          "description": "Consolidation policy version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "severity_mapping_version",
+          "type": "varchar",
+          "nullable": true,
+          "description": "Severity mapping version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "first_seen",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "First contributing event (UTC)."
+        },
+        {
+          "name": "last_seen",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last contributing event (UTC)."
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Creator principal."
+        },
+        {
+          "name": "updated_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Last modifier."
+        },
+        {
+          "name": "etag",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Optimistic-concurrency token.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "incident_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "incidents_tenant_status",
+          "columns": [
+            "tenant_id",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "name": "incidents_tenant_severity",
+          "columns": [
+            "tenant_id",
+            "severity_id",
+            "updated_at"
+          ]
+        },
+        {
+          "name": "incidents_tenant_created",
+          "columns": [
+            "tenant_id",
+            "created_at"
+          ]
+        },
+        {
+          "name": "incidents_tenant_risk",
+          "columns": [
+            "tenant_id",
+            "risk_score"
+          ]
+        },
+        {
+          "name": "incidents_tenant_assignee",
+          "columns": [
+            "tenant_id",
+            "assignee",
+            "updated_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "incident_findings",
+      "purpose": "Immutable incident-to-finding links with risk/severity snapshot.",
+      "data_class": "incident",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Incident."
+        },
+        {
+          "name": "finding_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Finding."
+        },
+        {
+          "name": "risk_score",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Finding risk score 0..100.",
+          "type_args": "(5,2)"
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": false,
+          "description": "Severity id."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "detection_confidence",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Detection confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "mitre_mapping_confidence",
+          "type": "numeric",
+          "nullable": true,
+          "description": "MITRE mapping confidence 0..1.",
+          "type_args": "(4,3)"
+        },
+        {
+          "name": "enrichment_status",
+          "type": "text",
+          "nullable": false,
+          "description": "MITRE RAG enrichment status."
+        },
+        {
+          "name": "evidence_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "Evidence reference."
+        },
+        {
+          "name": "origin_type",
+          "type": "text",
+          "nullable": false,
+          "description": "Finding origin type."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "incident_id",
+        "finding_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "references_table": "incidents",
+          "references_columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "on_delete": "restrict"
+        }
+      ]
+    },
+    {
+      "name": "incident_timeline",
+      "purpose": "Append-only normalized incident timeline entries.",
+      "data_class": "incident",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Incident."
+        },
+        {
+          "name": "entry_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Timeline entry identifier."
+        },
+        {
+          "name": "event_time",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Entry time (UTC)."
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "nullable": false,
+          "description": "Timeline event type."
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "description": "Event source."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Structured details."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "incident_id",
+        "entry_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "incident_timeline_tenant_time",
+          "columns": [
+            "tenant_id",
+            "incident_id",
+            "event_time"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "references_table": "incidents",
+          "references_columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "on_delete": "restrict"
+        }
+      ]
+    },
+    {
+      "name": "incident_audit_log",
+      "purpose": "Append-only hash-chained incident audit log (INC-003).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "audit_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Audit entry identifier."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated incident."
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated detection event."
+        },
+        {
+          "name": "operator",
+          "type": "text",
+          "nullable": false,
+          "description": "Actor (user or system)."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "description": "Audit action."
+        },
+        {
+          "name": "before_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Hash of before-state."
+        },
+        {
+          "name": "after_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Hash of after-state."
+        },
+        {
+          "name": "prev_hash",
+          "type": "text",
+          "nullable": true,
+          "description": "Previous audit entry hash (chain link)."
+        },
+        {
+          "name": "entry_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "This entry's hash."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Structured change details."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Event time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "audit_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "incident_audit_tenant_incident",
+          "columns": [
+            "tenant_id",
+            "incident_id",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "severity_mappings",
+      "purpose": "Risk-score to severity mappings (INC/RSK).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "mapping_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Mapping identifier."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for global default).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id (NULL for global default)."
+        },
+        {
+          "name": "risk_score_min",
+          "type": "integer",
+          "nullable": false,
+          "description": "Lower bound (inclusive)."
+        },
+        {
+          "name": "risk_score_max",
+          "type": "integer",
+          "nullable": false,
+          "description": "Upper bound (inclusive)."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "mapping_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Mapping version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "effective_from",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Effective-from (UTC)."
+        },
+        {
+          "name": "effective_to",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Effective-to (UTC)."
+        },
+        {
+          "name": "changed_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Last modifier."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "mapping_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "severity_mappings_unique",
+          "columns": [
+            "tenant_key",
+            "mapping_version",
+            "risk_score_min"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "purpose": "Outbound incident notifications (NTF).",
+      "data_class": "notification",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "notification_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Notification identifier."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated incident."
+        },
+        {
+          "name": "channel_type",
+          "type": "text",
+          "nullable": false,
+          "description": "teams (MVP); email/slack Phase 2+."
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "description": "Notification title."
+        },
+        {
+          "name": "severity_id",
+          "type": "smallint",
+          "nullable": false,
+          "description": "Severity id."
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "description": "Severity name."
+        },
+        {
+          "name": "risk_score",
+          "type": "numeric",
+          "nullable": false,
+          "description": "Incident risk score 0..100.",
+          "type_args": "(5,2)"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "JSON-safe notification payload (no secrets)."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/delivered/failed/rate_limited."
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "nullable": false,
+          "description": "Current attempt number.",
+          "default": 1
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "nullable": true,
+          "description": "Delivery error code."
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "nullable": true,
+          "description": "Delivery error message."
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "First send time (UTC)."
+        },
+        {
+          "name": "delivered_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Delivery time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "notification_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "notifications_tenant_incident",
+          "columns": [
+            "tenant_id",
+            "incident_id"
+          ]
+        },
+        {
+          "name": "notifications_tenant_status",
+          "columns": [
+            "tenant_id",
+            "status",
+            "created_at"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "references_table": "incidents",
+          "references_columns": [
+            "tenant_id",
+            "incident_id"
+          ],
+          "on_delete": "restrict"
+        }
+      ]
+    },
+    {
+      "name": "delivery_status",
+      "purpose": "Immutable per-attempt notification delivery outcomes.",
+      "data_class": "notification",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "status_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Delivery status identifier."
+        },
+        {
+          "name": "notification_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated notification."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated incident."
+        },
+        {
+          "name": "channel",
+          "type": "text",
+          "nullable": false,
+          "description": "Delivery channel."
+        },
+        {
+          "name": "recipient",
+          "type": "text",
+          "nullable": false,
+          "description": "Recipient address."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/delivered/failed."
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "nullable": false,
+          "description": "Attempt number."
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "nullable": true,
+          "description": "Error code."
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "nullable": true,
+          "description": "Error message."
+        },
+        {
+          "name": "attempted_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Attempt time (UTC)."
+        },
+        {
+          "name": "delivered_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Delivery time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "status_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "delivery_status_tenant_incident",
+          "columns": [
+            "tenant_id",
+            "incident_id",
+            "attempted_at"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "notification_id"
+          ],
+          "references_table": "notifications",
+          "references_columns": [
+            "tenant_id",
+            "notification_id"
+          ],
+          "on_delete": "restrict"
+        }
+      ]
+    },
+    {
+      "name": "notification_preferences",
+      "purpose": "Per-tenant notification preferences (NTF-006).",
+      "data_class": "config",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "preference_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Preference set identifier."
+        },
+        {
+          "name": "severity_filters",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Per-severity enable switches."
+        },
+        {
+          "name": "channel_filters",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Per-channel enable switches."
+        },
+        {
+          "name": "recipients",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Recipient list."
+        },
+        {
+          "name": "updated_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Last modifier."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last modification (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "preference_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "notification_preferences_tenant_unique",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "channel_configurations",
+      "purpose": "Per-tenant notification channel configuration (NTF).",
+      "data_class": "config",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "channel_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Channel configuration identifier."
+        },
+        {
+          "name": "channel_type",
+          "type": "text",
+          "nullable": false,
+          "description": "teams (MVP); email/slack Phase 2+."
+        },
+        {
+          "name": "credential_ref",
+          "type": "text",
+          "nullable": false,
+          "description": "Secret-manager reference (never raw)."
+        },
+        {
+          "name": "recipients",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Channel recipients."
+        },
+        {
+          "name": "is_default",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Default channel flag.",
+          "default": false
+        },
+        {
+          "name": "is_enabled",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Enabled flag.",
+          "default": true
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Creator."
+        },
+        {
+          "name": "updated_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Last modifier."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "channel_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "channel_config_tenant_type",
+          "columns": [
+            "tenant_id",
+            "channel_type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "notification_audit_log",
+      "purpose": "Append-only hash-chained notification audit log (NTF-004/005).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "audit_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Audit entry identifier."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated incident."
+        },
+        {
+          "name": "notification_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated notification."
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated event."
+        },
+        {
+          "name": "operator",
+          "type": "text",
+          "nullable": false,
+          "description": "Actor."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "description": "Audit action."
+        },
+        {
+          "name": "before_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "Before-state hash."
+        },
+        {
+          "name": "after_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "After-state hash."
+        },
+        {
+          "name": "prev_hash",
+          "type": "text",
+          "nullable": true,
+          "description": "Previous audit entry hash."
+        },
+        {
+          "name": "entry_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "This entry's hash."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Structured details."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Event time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "audit_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "notification_audit_tenant_incident",
+          "columns": [
+            "tenant_id",
+            "incident_id",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "console_notification_log",
+      "purpose": "Durable console catch-up log with monotonic per-tenant cursor (API-005).",
+      "data_class": "notification",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "cursor_seq",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Monotonic per-tenant sequence.",
+          "default": "identity"
+        },
+        {
+          "name": "frame_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Notification frame identifier."
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "nullable": false,
+          "description": "Frame event type."
+        },
+        {
+          "name": "resource_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Affected resource id."
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Notification frame payload (untrusted)."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Event time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "cursor_seq"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "console_notification_tenant_cursor",
+          "columns": [
+            "tenant_id",
+            "cursor_seq"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rag_knowledge_documents",
+      "purpose": "MITRE ATT&CK knowledge-base documents (ingestion).",
+      "data_class": "rag",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Document identifier."
+        },
+        {
+          "name": "knowledge_visibility",
+          "type": "text",
+          "nullable": false,
+          "description": "public/tenant/platform."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' when not tenant-scoped).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id for tenant-visible docs."
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "description": "Source URI/identifier."
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "description": "Document title."
+        },
+        {
+          "name": "attck_data_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "ATT&CK data version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "content_hash",
+          "type": "varchar",
+          "nullable": false,
+          "description": "SHA-256 of normalized content.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "draft/testing/active/deprecated."
+        },
+        {
+          "name": "ingested_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Ingestion time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "document_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "rag_documents_unique",
+          "columns": [
+            "tenant_key",
+            "source",
+            "content_hash"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rag_knowledge_chunks",
+      "purpose": "Chunked knowledge base with pgvector embeddings (MIT-006).",
+      "data_class": "rag",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "chunk_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Chunk identifier."
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Parent document."
+        },
+        {
+          "name": "knowledge_visibility",
+          "type": "text",
+          "nullable": false,
+          "description": "public/tenant/platform."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' when not tenant-scoped).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id for tenant-visible chunks."
+        },
+        {
+          "name": "chunk_index",
+          "type": "integer",
+          "nullable": false,
+          "description": "Order within document."
+        },
+        {
+          "name": "os_type",
+          "type": "text",
+          "nullable": true,
+          "description": "OS applicability (Phase 2+ filter seam)."
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "nullable": false,
+          "description": "Chunk text (untrusted retrieved content)."
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Chunk metadata/citations."
+        },
+        {
+          "name": "embedding",
+          "type": "vector",
+          "nullable": true,
+          "description": "Embedding vector.",
+          "type_args": "(768)"
+        },
+        {
+          "name": "embedding_model",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Embedding model version.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "chunk_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "rag_chunks_document",
+          "columns": [
+            "document_id",
+            "chunk_index"
+          ]
+        },
+        {
+          "name": "rag_chunks_tenant_visibility",
+          "columns": [
+            "tenant_key",
+            "knowledge_visibility"
+          ]
+        },
+        {
+          "name": "rag_chunks_embedding_hnsw",
+          "columns": [
+            "embedding"
+          ],
+          "method": "hnsw",
+          "description": "ANN index for vector retrieval."
+        }
+      ]
+    },
+    {
+      "name": "rag_enrichment_outputs",
+      "purpose": "Immutable MITRE RAG enrichment outputs (evidence vs hypothesis).",
+      "data_class": "rag",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "enrichment_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Enrichment output identifier."
+        },
+        {
+          "name": "finding_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated finding."
+        },
+        {
+          "name": "incident_id",
+          "type": "uuid",
+          "nullable": true,
+          "description": "Associated incident."
+        },
+        {
+          "name": "event_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Associated event."
+        },
+        {
+          "name": "classification_category",
+          "type": "text",
+          "nullable": false,
+          "description": "MITRE/non-MITRE category."
+        },
+        {
+          "name": "classification_reason",
+          "type": "text",
+          "nullable": false,
+          "description": "Deterministic classification reason."
+        },
+        {
+          "name": "output",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "RAG output envelope (observations/hypotheses/missing evidence)."
+        },
+        {
+          "name": "enrichment_status",
+          "type": "text",
+          "nullable": false,
+          "description": "completed/unavailable/degraded/timeout."
+        },
+        {
+          "name": "model_provider",
+          "type": "text",
+          "nullable": false,
+          "description": "LLM provider."
+        },
+        {
+          "name": "model_name",
+          "type": "varchar",
+          "nullable": false,
+          "description": "LLM model name.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "attck_data_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "ATT&CK data version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "generated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Generation time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "enrichment_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "rag_enrichment_tenant_event",
+          "columns": [
+            "tenant_id",
+            "event_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data_classifications",
+      "purpose": "Data classification/sensitivity registry (DAT-001).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "data_class",
+          "type": "text",
+          "nullable": false,
+          "description": "Data class identifier."
+        },
+        {
+          "name": "sensitivity",
+          "type": "text",
+          "nullable": false,
+          "description": "Sensitivity level."
+        },
+        {
+          "name": "default_retention_days",
+          "type": "integer",
+          "nullable": false,
+          "description": "Default retention (days)."
+        },
+        {
+          "name": "primary_store",
+          "type": "text",
+          "nullable": false,
+          "description": "Primary storage engine."
+        },
+        {
+          "name": "access_policy",
+          "type": "text",
+          "nullable": false,
+          "description": "Access policy description."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "data_class"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "retention_policies",
+      "purpose": "Versioned retention policy configuration (DAT-002).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "policy_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Retention policy identifier."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for default).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id (NULL for default)."
+        },
+        {
+          "name": "data_class",
+          "type": "text",
+          "nullable": false,
+          "description": "Governed data class."
+        },
+        {
+          "name": "retention_days",
+          "type": "integer",
+          "nullable": false,
+          "description": "Retention period (days)."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "description": "archive/delete at expiry."
+        },
+        {
+          "name": "policy_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Policy version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Active flag.",
+          "default": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Creator."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "policy_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "retention_policies_unique",
+          "columns": [
+            "tenant_key",
+            "data_class",
+            "policy_version"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "retention_actions",
+      "purpose": "Append-only retention action log (DAT-002).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "action_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Action identifier."
+        },
+        {
+          "name": "data_class",
+          "type": "text",
+          "nullable": false,
+          "description": "Governed data class."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "description": "archive/delete/restore/export/redact."
+        },
+        {
+          "name": "policy_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Policy version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "object_count",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Affected object count.",
+          "default": 0
+        },
+        {
+          "name": "archive_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "Archive reference."
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "description": "Outcome (succeeded/failed/skipped_held)."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Action time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "action_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true
+    },
+    {
+      "name": "legal_holds",
+      "purpose": "Legal hold registry overriding retention/offboarding (DAT-004).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "hold_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Legal hold identifier."
+        },
+        {
+          "name": "scope_type",
+          "type": "text",
+          "nullable": false,
+          "description": "tenant/incident/data_class/record."
+        },
+        {
+          "name": "scope_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "Scope reference."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "description": "Hold reason."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "active/released."
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Creator."
+        },
+        {
+          "name": "review_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Next review (UTC)."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Expiry (UTC)."
+        },
+        {
+          "name": "released_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Release time (UTC)."
+        },
+        {
+          "name": "released_by",
+          "type": "text",
+          "nullable": true,
+          "description": "Releasing principal."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "hold_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "indexes": [
+        {
+          "name": "legal_holds_tenant_status",
+          "columns": [
+            "tenant_id",
+            "status",
+            "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "archive_manifests",
+      "purpose": "Immutable archive manifests with integrity checksums (DAT-005).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "archive_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Archive manifest identifier."
+        },
+        {
+          "name": "data_class",
+          "type": "text",
+          "nullable": false,
+          "description": "Archived data class."
+        },
+        {
+          "name": "archive_ref",
+          "type": "text",
+          "nullable": false,
+          "description": "Archive location reference."
+        },
+        {
+          "name": "checksum_algorithm",
+          "type": "text",
+          "nullable": false,
+          "description": "sha256/sha512."
+        },
+        {
+          "name": "checksum_value",
+          "type": "text",
+          "nullable": false,
+          "description": "Archive integrity checksum."
+        },
+        {
+          "name": "record_count",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Archived record count.",
+          "default": 0
+        },
+        {
+          "name": "byte_size",
+          "type": "bigint",
+          "nullable": false,
+          "description": "Archive size in bytes.",
+          "default": 0
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/in_progress/completed/failed/restored."
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Archive time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "archive_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "export_bundles",
+      "purpose": "Tenant export bundles and portability manifests (DAT-003).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "export_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Export bundle identifier."
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "pending/running/completed/failed/expired."
+        },
+        {
+          "name": "scope",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Export scope."
+        },
+        {
+          "name": "manifest_ref",
+          "type": "text",
+          "nullable": true,
+          "description": "Manifest reference."
+        },
+        {
+          "name": "checksum_value",
+          "type": "text",
+          "nullable": true,
+          "description": "Bundle checksum."
+        },
+        {
+          "name": "requested_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Requesting principal."
+        },
+        {
+          "name": "requested_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Request time (UTC)."
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Completion time (UTC)."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "Bundle expiry (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "export_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "redaction_rules",
+      "purpose": "View-layer redaction rules (DAT-004).",
+      "data_class": "config",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "rule_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Redaction rule identifier."
+        },
+        {
+          "name": "tenant_key",
+          "type": "text",
+          "nullable": false,
+          "description": "Tenant scope key ('*' for default).",
+          "default": "*"
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id (NULL for default)."
+        },
+        {
+          "name": "field_path",
+          "type": "text",
+          "nullable": false,
+          "description": "Field path to redact."
+        },
+        {
+          "name": "strategy",
+          "type": "text",
+          "nullable": false,
+          "description": "none/mask/hash/remove/tokenize."
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "nullable": false,
+          "description": "Active flag.",
+          "default": false
+        },
+        {
+          "name": "rule_version",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Rule version.",
+          "type_args": "(16)"
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "description": "Creator."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Last update (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "rule_id"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp",
+      "unique_constraints": [
+        {
+          "name": "redaction_rules_unique",
+          "columns": [
+            "tenant_key",
+            "field_path",
+            "rule_version"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "redaction_audit",
+      "purpose": "Append-only redaction/unmask audit (DAT-004).",
+      "data_class": "audit",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "audit_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Redaction audit identifier."
+        },
+        {
+          "name": "field_path",
+          "type": "text",
+          "nullable": false,
+          "description": "Field path."
+        },
+        {
+          "name": "strategy",
+          "type": "text",
+          "nullable": false,
+          "description": "Redaction strategy."
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "nullable": false,
+          "description": "Actor."
+        },
+        {
+          "name": "resource_ref",
+          "type": "text",
+          "nullable": false,
+          "description": "Affected resource."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Event time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "audit_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true
+    },
+    {
+      "name": "identity_audit_log",
+      "purpose": "Append-only hash-chained identity/access audit (IAM-008).",
+      "data_class": "audit",
+      "tenant_scoped": false,
+      "columns": [
+        {
+          "name": "audit_id",
+          "type": "uuid",
+          "nullable": false,
+          "description": "Identity audit entry identifier."
+        },
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": true,
+          "description": "Tenant id (NULL for platform-scoped events)."
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "nullable": false,
+          "description": "Actor principal."
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "description": "Identity audit action."
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "nullable": true,
+          "description": "Target principal/resource."
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "description": "success/failure."
+        },
+        {
+          "name": "trace_id",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Trace identifier.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "before_hash",
+          "type": "text",
+          "nullable": true,
+          "description": "Before-state hash."
+        },
+        {
+          "name": "after_hash",
+          "type": "text",
+          "nullable": true,
+          "description": "After-state hash."
+        },
+        {
+          "name": "prev_hash",
+          "type": "text",
+          "nullable": true,
+          "description": "Previous audit entry hash."
+        },
+        {
+          "name": "entry_hash",
+          "type": "text",
+          "nullable": false,
+          "description": "This entry's hash."
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "nullable": false,
+          "description": "Structured details."
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Event time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "audit_id"
+      ],
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "append_only": true,
+      "indexes": [
+        {
+          "name": "identity_audit_tenant_time",
+          "columns": [
+            "tenant_id",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotency_records",
+      "purpose": "Durable idempotency backstop for mutating API calls (API-008).",
+      "data_class": "operational",
+      "tenant_scoped": true,
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "text",
+          "nullable": false,
+          "description": "Owning tenant (immutable identifier)."
+        },
+        {
+          "name": "idempotency_key",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Caller-supplied idempotency key.",
+          "type_args": "(256)"
+        },
+        {
+          "name": "operation",
+          "type": "text",
+          "nullable": false,
+          "description": "Operation identifier."
+        },
+        {
+          "name": "request_hash",
+          "type": "varchar",
+          "nullable": false,
+          "description": "Hash of the request payload.",
+          "type_args": "(64)"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "description": "in_progress/completed/conflict."
+        },
+        {
+          "name": "response_code",
+          "type": "integer",
+          "nullable": true,
+          "description": "Stored response status."
+        },
+        {
+          "name": "response_body",
+          "type": "jsonb",
+          "nullable": true,
+          "description": "Stored response body."
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Retention/expiry time (UTC)."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "description": "Row creation time (UTC).",
+          "default": "now()"
+        }
+      ],
+      "primary_key": [
+        "tenant_id",
+        "idempotency_key",
+        "operation"
+      ],
+      "immutable": false,
+      "phase": "phase_1_mvp"
+    }
+  ],
+  "extensibility": {
+    "os_type_column": "os_type",
+    "notes": "os_type carried on agents/devices/gold_events and rag chunks for Phase 2+ linux/macos; broker and storage adapters swap without schema rewrites."
+  }
+}

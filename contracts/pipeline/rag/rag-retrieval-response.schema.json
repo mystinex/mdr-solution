@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/rag-retrieval-response.schema.json",
+  "title": "RagRetrievalResponse",
+  "description": "Hybrid-retrieval result containing ranked, cited ATT&CK knowledge chunks for a RagRetrievalRequest. Status distinguishes ok/no_results/unavailable/timeout so callers degrade gracefully without blocking detection.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "response_version",
+    "tenant_id",
+    "status",
+    "citations",
+    "kb_version",
+    "trace_id",
+    "generated_at"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "response_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "status": {
+      "type": "string",
+      "enum": ["ok", "no_results", "unavailable", "timeout"]
+    },
+    "citations": {
+      "type": "array",
+      "items": { "$ref": "attck-knowledge-ref.schema.json" }
+    },
+    "retrieved_count": { "type": "integer", "minimum": 0 },
+    "top_k_used": { "type": "integer", "minimum": 1 },
+    "latency_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "kb_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "trace_id": { "$ref": "../../common/definitions.schema.json#/$defs/traceId" },
+    "generated_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

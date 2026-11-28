@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/model-metadata.schema.json",
+  "title": "RagModelMetadata",
+  "description": "Non-authoritative metadata about the LLM used for RAG generation (provider, model, sampling, latency). Recorded for traceability and reproducibility; never used to compute risk.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "model_id", "model_version"],
+  "properties": {
+    "provider": { "type": "string", "minLength": 1 },
+    "model_id": { "type": "string", "minLength": 1 },
+    "model_version": { "type": "string", "minLength": 1 },
+    "prompt_template_id": { "type": ["string", "null"] },
+    "prompt_template_version": { "type": ["string", "null"] },
+    "temperature": { "type": ["number", "null"], "minimum": 0 },
+    "max_tokens": { "type": ["integer", "null"], "minimum": 1 },
+    "inference_time_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "generated_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

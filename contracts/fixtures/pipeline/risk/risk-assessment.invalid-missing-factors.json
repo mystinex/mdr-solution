@@ -1,0 +1,13 @@
+{
+  "risk_score": 72.5,
+  "severity": "High",
+  "detection_confidence": 0.9,
+  "mitre_mapping_confidence": 0.6,
+  "classification_category": "mitre_attack",
+  "classification_reason": "Technique T1110 corroborated by failed-logon evidence.",
+  "trace_id": "trace-0000000000000001",
+  "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "tenant_id": "tenant-acme-001",
+  "config_version": "1.0.0",
+  "calculated_at_utc": "2026-11-26T08:00:00.000Z"
+}

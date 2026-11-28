@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/tenant-export-bundle.schema.json",
+  "title": "TenantExportBundle",
+  "description": "Tenant data export bundle format with per-file manifest and bundle checksum (DAT-006). Exports are tenant-scoped, time-bounded and expire after download.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle_version", "bundle_id", "tenant_id", "export_status", "requested_by", "requested_at", "manifest", "bundle_checksum", "trace_id"],
+  "properties": {
+    "bundle_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "bundle_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "export_status": { "$ref": "../common/definitions.schema.json#/$defs/exportStatus" },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "completed_at": { "type": ["string", "null"], "format": "date-time" },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "data_layer", "byte_size", "checksum"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "data_layer": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" },
+              "record_count": { "type": ["integer", "null"], "minimum": 0 },
+              "byte_size": { "type": "integer", "minimum": 0 },
+              "checksum": { "$ref": "../common/definitions.schema.json#/$defs/checksum" }
+            }
+          }
+        }
+      }
+    },
+    "bundle_checksum": { "$ref": "../common/definitions.schema.json#/$defs/checksum" },
+    "download_ref": { "type": ["string", "null"] },
+    "expires_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

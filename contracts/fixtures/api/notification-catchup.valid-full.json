@@ -1,0 +1,8 @@
+{
+  "catchup_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "since_seq": 10,
+  "limit": 100,
+  "until_seq": 50,
+  "stream": "incident_notification"
+}

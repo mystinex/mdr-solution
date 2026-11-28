@@ -1,0 +1,15 @@
+{
+  "audit_version": "1.0.0",
+  "audit_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "action": "status_change",
+  "actor": "analyst-01",
+  "occurred_at": "2026-11-26T08:00:00.000Z",
+  "entry_hash": "sha256:bbb222",
+  "from_value": "open",
+  "to_value": "investigating",
+  "reason": "Triage started",
+  "prev_hash": "sha256:aaa111",
+  "trace_id": "trace-0000000000000001"
+}

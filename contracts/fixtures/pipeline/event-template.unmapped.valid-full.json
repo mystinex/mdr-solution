@@ -1,0 +1,60 @@
+{
+  "event_template_id": "ET-DEF-001",
+  "version": "1.0.0",
+  "status": "active",
+  "description": "Defender malware alerts 1116-1119 (explicitly unmapped).",
+  "mapping_status": "unmapped",
+  "unmapped_match": {
+    "source_channels": [
+      "Microsoft-Windows-Windows Defender/Operational"
+    ],
+    "source_event_ids": [
+      1116,
+      1117,
+      1118,
+      1119
+    ],
+    "provider": "Microsoft-Windows-Windows Defender"
+  },
+  "source_attribute_schema": {
+    "type": "object",
+    "required": [
+      "event_id",
+      "threat_name",
+      "severity",
+      "action"
+    ],
+    "properties": {
+      "event_id": {
+        "type": "integer"
+      },
+      "threat_name": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string"
+      },
+      "action_success": {
+        "type": "boolean"
+      }
+    }
+  },
+  "required_attributes": [
+    {
+      "path": "unmapped.event_id",
+      "type": "integer"
+    },
+    {
+      "path": "unmapped.threat_name",
+      "type": "string"
+    }
+  ],
+  "tags": [
+    "defender",
+    "malware",
+    "unmapped"
+  ]
+}

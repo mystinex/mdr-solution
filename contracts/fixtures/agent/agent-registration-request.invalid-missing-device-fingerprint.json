@@ -1,0 +1,10 @@
+{
+  "request_version": "1.0.0",
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "enrollment_token": "enroll-secret-abc",
+  "agent_version": "1.0.0",
+  "requested_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-reg-3f2504e0-4f89-41d3-9a0c-0305e82c3305"
+}

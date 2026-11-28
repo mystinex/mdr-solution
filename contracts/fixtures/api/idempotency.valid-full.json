@@ -1,0 +1,16 @@
+{
+  "idempotency_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "operation": "detection_content.activate",
+  "idempotency_key": "idem-abc-123",
+  "request_hash": "sha256:deadbeef",
+  "status": "completed",
+  "stored_response_status": 200,
+  "stored_response_body": {
+    "content_id": "det-001",
+    "active_version": "2.0.0"
+  },
+  "created_at": "2026-11-27T08:00:00.000Z",
+  "expires_at": "2026-11-27T09:00:00.000Z",
+  "replayed": true
+}

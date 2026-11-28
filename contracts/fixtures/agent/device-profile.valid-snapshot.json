@@ -1,0 +1,35 @@
+{
+  "profile_version": "1.0.0",
+  "device_id": "win-endpoint-0001",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "hostname": "WIN-EP-01",
+  "os": {
+    "type": "windows",
+    "name": "Windows 11 Pro",
+    "version": "10.0.22631",
+    "architecture": "x86_64"
+  },
+  "ip_addresses": [
+    "10.10.20.15"
+  ],
+  "mac_addresses": [
+    "00:15:5D:01:02:03"
+  ],
+  "instance_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3399",
+  "machine_guid": "4c4c4544-0042-3510-8050-b4c04f4e4e32",
+  "hardware": {
+    "processor": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+    "processor_cores": 8,
+    "memory_mb": 16384,
+    "storage": [
+      { "device": "C:", "type": "ssd", "total_mb": 512000, "free_mb": 204800 }
+    ]
+  },
+  "domain": "ACME",
+  "machine_sid": "S-1-5-21-100",
+  "update_mode": "snapshot",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "observed_at": "2026-11-26T07:59:59.500Z",
+  "trace_id": "trace-0000000000000001"
+}

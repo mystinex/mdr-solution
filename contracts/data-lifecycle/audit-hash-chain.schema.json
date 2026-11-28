@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/audit-hash-chain.schema.json",
+  "title": "AuditHashChain",
+  "description": "Audit record hash-chain entry and integrity-verification fields (DAT-010). Each entry links to the previous hash; anchors provide external tamper evidence.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chain_version", "chain_id", "tenant_id", "sequence", "record_id", "record_type", "record_hash", "prev_hash", "hash_algorithm", "anchored_at", "trace_id"],
+  "properties": {
+    "chain_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "chain_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "record_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "record_type": { "type": "string", "minLength": 1 },
+    "record_hash": { "type": "string", "minLength": 64 },
+    "prev_hash": { "type": "string", "minLength": 64 },
+    "hash_algorithm": { "type": "string", "enum": ["sha256", "sha512"] },
+    "anchored_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "anchor_ref": { "type": ["string", "null"], "description": "External anchor reference (e.g. WORM store / notary)." },
+    "verified": { "type": ["boolean", "null"], "description": "Result of the latest integrity verification." },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

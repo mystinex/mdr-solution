@@ -1,0 +1,48 @@
+{
+  "wrapper_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "event_time": "2026-11-25T12:34:56.789Z",
+  "ingest_time": "2026-11-25T12:34:57.001Z",
+  "mapping_status": "mapped",
+  "source_provenance": {
+    "os_type": "windows",
+    "collector_channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "source_event_id": 4624,
+    "ocsf_version": "1.3.0"
+  },
+  "pipeline_context": {},
+  "ocsf_event": {
+    "category_uid": 3,
+    "category_name": "Identity & Access Management",
+    "class_uid": 3002,
+    "class_name": "Authentication",
+    "activity_id": 1,
+    "activity_name": "Logon",
+    "type_uid": 300201,
+    "time": 1764074096789,
+    "timezone_offset": 0,
+    "severity_id": 7,
+    "status_id": 1,
+    "metadata": {
+      "version": "1.3.0",
+      "product": {
+        "name": "MDR Agent",
+        "vendor_name": "Acme"
+      },
+      "uid": "3f2504e0-4f89-41d3-9a0c-0305e82c3302"
+    },
+    "device": {
+      "uid": "win-endpoint-0001",
+      "hostname": "WIN-EP-01",
+      "os": {
+        "type": "Windows"
+      }
+    }
+  }
+}

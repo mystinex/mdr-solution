@@ -1,0 +1,13 @@
+{
+  "retention_version": "1.0.0",
+  "policy_id": "ret-default",
+  "policy_version": "1.0.0",
+  "scope": "platform",
+  "tenant_id": null,
+  "data_layer": "raw",
+  "default_retention_days": 365,
+  "min_retention_days": 30,
+  "max_retention_days": 2555,
+  "updated_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/retroactive-mitre-attribution.schema.json",
+  "title": "RetroactiveMitreAttribution",
+  "description": "Analyst action attaching confirmed MITRE ATT&CK technique tags to an incident during/after triage when investigation confirms malicious behavior behind an initially unmapped (non-MITRE) alert. Recorded with an immutable audit entry.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "attribution_version",
+    "attribution_id",
+    "incident_id",
+    "tenant_id",
+    "technique_ids",
+    "attached_by",
+    "attached_at",
+    "rationale",
+    "audit_ref"
+  ],
+  "properties": {
+    "attribution_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "attribution_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "technique_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/attckTechniqueId" }
+    },
+    "previous_classification": { "$ref": "../common/definitions.schema.json#/$defs/classificationCategory" },
+    "new_classification": { "$ref": "../common/definitions.schema.json#/$defs/classificationCategory" },
+    "attached_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "attached_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "rationale": { "type": "string", "minLength": 1 },
+    "audit_ref": { "type": "string", "minLength": 1 }
+  }
+}

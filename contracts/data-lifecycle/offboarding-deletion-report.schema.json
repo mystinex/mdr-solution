@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/offboarding-deletion-report.schema.json",
+  "title": "OffboardingDeletionReport",
+  "description": "Tenant offboarding deletion report recording per-layer deletion counts, retained audit window and any legal-hold blocks (DAT-007). Provides verifiable evidence of data removal.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["report_version", "report_id", "tenant_id", "status", "requested_by", "requested_at", "deleted_layers", "deleted_record_counts", "legal_hold_blocked", "trace_id"],
+  "properties": {
+    "report_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "report_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "status": { "type": "string", "enum": ["scheduled", "in_progress", "completed", "failed"] },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "completed_at": { "type": ["string", "null"], "format": "date-time" },
+    "deleted_layers": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" }
+    },
+    "deleted_record_counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 },
+      "description": "Map of data_layer -> deleted record count."
+    },
+    "retained_audit_until": { "type": ["string", "null"], "format": "date-time" },
+    "legal_hold_blocked": { "type": "boolean" },
+    "blocked_reason": { "type": ["string", "null"] },
+    "checksum": { "$ref": "../common/definitions.schema.json#/$defs/checksum" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/rag/knowledge-base-version.schema.json",
+  "title": "RagKnowledgeBaseVersion",
+  "description": "Identifies a specific MITRE ATT&CK knowledge-base index build (ATT&CK data version, embedding model/dimensions, chunker, checksum). Used for retrieval/generation traceability and version-transition governance.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kb_version",
+    "attck_data_version",
+    "embedding_model",
+    "embedding_dimensions",
+    "index_name",
+    "built_at",
+    "status"
+  ],
+  "properties": {
+    "kb_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "attck_data_version": { "type": "string", "minLength": 1 },
+    "embedding_model": { "type": "string", "minLength": 1 },
+    "embedding_dimensions": { "type": "integer", "minimum": 1 },
+    "chunker_version": { "type": ["string", "null"] },
+    "index_name": { "type": "string", "minLength": 1 },
+    "document_count": { "type": ["integer", "null"], "minimum": 0 },
+    "chunk_count": { "type": ["integer", "null"], "minimum": 0 },
+    "checksum": { "type": ["string", "null"] },
+    "built_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "status": { "$ref": "../../common/definitions.schema.json#/$defs/transitionStatus" }
+  }
+}

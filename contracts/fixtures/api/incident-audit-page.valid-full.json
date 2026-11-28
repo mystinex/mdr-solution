@@ -1,0 +1,24 @@
+{
+  "response_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "total": 1,
+  "page": 1,
+  "page_size": 50,
+  "items": [
+    {
+      "audit_version": "1.0.0",
+      "audit_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3310",
+      "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3320",
+      "tenant_id": "tenant-acme-001",
+      "action": "status_change",
+      "actor": "analyst.jane",
+      "occurred_at": "2026-11-26T09:15:00.000Z",
+      "from_value": "open",
+      "to_value": "investigating",
+      "reason": "Triaged by on-call analyst.",
+      "prev_hash": null,
+      "entry_hash": "9f2c7b1e4a6d8c0f3b5e7a9c1d2e4f60718293a4b5c6d7e8f9012345678abcd",
+      "trace_id": "trace-0000000000000001"
+    }
+  ]
+}

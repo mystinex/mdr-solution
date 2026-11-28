@@ -1,0 +1,14 @@
+{
+  "pattern_template_id": "PT-BAD-001",
+  "version": "1.0.0",
+  "status": "active",
+  "event_template_id": "ET-WIN-4624",
+  "emit_direct_detection": false,
+  "emit_correlation_signal": false,
+  "severity_id": 3,
+  "predicate": {
+    "field": "ocsf_event.status_id",
+    "operator": "equals",
+    "value": 2
+  }
+}

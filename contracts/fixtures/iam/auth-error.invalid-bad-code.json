@@ -1,0 +1,7 @@
+{
+  "auth_error_version": "1.0.0",
+  "error_code": "BAD_CODE",
+  "message": "Invalid credentials.",
+  "trace_id": "trace-0000000000000001",
+  "details": []
+}

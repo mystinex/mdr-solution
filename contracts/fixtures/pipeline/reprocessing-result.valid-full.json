@@ -1,0 +1,25 @@
+{
+  "result_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "result_version": "1.0.0",
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "status": "completed_with_errors",
+  "counts": {
+    "processed": 1000,
+    "skipped": 25,
+    "failed": 3,
+    "requarantined": 3
+  },
+  "completed_at": "2026-11-26T08:00:00.000Z",
+  "audit_ref": "audit://tenant-acme-001/reproc/0001",
+  "new_mapping_version": "1.0.0",
+  "started_at": "2026-11-25T12:35:01.234Z",
+  "errors": [
+    {
+      "error_code": "MAPPING_ERROR",
+      "count": 3,
+      "message": "unknown class_uid"
+    }
+  ],
+  "trace_id": "trace-0000000000000001"
+}

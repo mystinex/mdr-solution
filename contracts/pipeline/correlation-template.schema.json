@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/correlation-template.schema.json",
+  "title": "CorrelationTemplate",
+  "description": "Stage 5: stateful multi-event sequence/threshold rules with grouping, windows, ordering, dedup and clock-drift tolerance. Emits a correlated_sequence DetectionFinding on completion.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "correlation_template_id",
+    "version",
+    "status",
+    "mode",
+    "group_by_keys",
+    "window_seconds",
+    "completion_policy",
+    "required_patterns",
+    "severity_id"
+  ],
+  "properties": {
+    "correlation_template_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/contentStatus" },
+    "description": { "type": "string" },
+    "mode": { "type": "string", "enum": ["sequence", "threshold"] },
+    "group_by_keys": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["tenant_id", "agent_id", "device_id", "account", "source", "threat_key", "group", "initiating_account"]
+      },
+      "description": "Correlation grouping keys. Tenant isolation is always implied by tenant_id."
+    },
+    "window_seconds": { "type": "integer", "minimum": 1 },
+    "completion_policy": {
+      "type": "string",
+      "enum": ["immediate_on_threshold", "window_close"]
+    },
+    "required_patterns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern_template_id"],
+        "properties": {
+          "pattern_template_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "min_count": { "type": "integer", "minimum": 1 },
+          "max_count": { "type": "integer", "minimum": 1 },
+          "position": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "ordering": { "type": "string", "enum": ["strict", "none"], "default": "strict" },
+    "allow_cross_device": { "type": "boolean", "default": false },
+    "dedup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "key": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "clock_drift_tolerance_seconds": { "type": "integer", "minimum": 0 },
+    "severity_id": { "$ref": "../common/definitions.schema.json#/$defs/severityId" },
+    "detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_events": { "type": "integer", "minimum": 1 },
+        "max_events": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

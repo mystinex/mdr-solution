@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-registration-request.schema.json",
+  "title": "AgentRegistrationRequest",
+  "description": "Endpoint-agent enrollment request. Presented with a short-lived enrollment token; the backend derives/validates tenant binding and returns assigned agent_id/device_id plus a credential. Enrollment token is treated as a secret and never logged.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added optional device_profile initial snapshot (architecture §5.3) and device_fingerprint.instance_id/machine_guid stable identity fields; snapshot is optional so missing attributes never block registration (AGT-003 AC7)."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version",
+    "request_id",
+    "tenant_id",
+    "enrollment_token",
+    "device_fingerprint",
+    "agent_version",
+    "requested_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "enrollment_token": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short-lived enrollment secret. Never logged or persisted in plaintext."
+    },
+    "device_fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["machine_id", "hostname", "os_type", "os_version"],
+      "properties": {
+        "machine_id": { "type": "string", "minLength": 1 },
+        "hostname": { "type": "string", "minLength": 1 },
+        "os_type": { "$ref": "../common/definitions.schema.json#/$defs/osType" },
+        "os_name": { "type": ["string", "null"] },
+        "os_version": { "type": "string", "minLength": 1 },
+        "architecture": { "type": ["string", "null"] },
+        "instance_id": { "type": ["string", "null"], "description": "Stable local agent instance GUID." },
+        "machine_guid": { "type": ["string", "null"], "description": "OS machine GUID for stable device identity." }
+      }
+    },
+    "agent_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "public_key": { "type": ["string", "null"], "description": "Optional agent public key for mTLS/credential issuance." },
+    "capabilities": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "device_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Initial device-profile snapshot sent at registration (architecture §5.3). Server identifiers are assigned after this request, so they are intentionally absent here.",
+      "properties": {
+        "hostname": { "type": "string", "minLength": 1 },
+        "os": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "version"],
+          "properties": {
+            "type": { "$ref": "../common/definitions.schema.json#/$defs/osType" },
+            "name": { "type": ["string", "null"] },
+            "version": { "type": "string", "minLength": 1 },
+            "architecture": { "type": ["string", "null"] }
+          }
+        },
+        "ip_addresses": { "type": "array", "items": { "type": "string" } },
+        "mac_addresses": { "type": "array", "items": { "type": "string" } },
+        "hardware": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "processor": { "type": ["string", "null"] },
+            "processor_cores": { "type": ["integer", "null"], "minimum": 1 },
+            "memory_mb": { "type": ["number", "null"], "minimum": 0 },
+            "storage": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["device", "total_mb"],
+                "properties": {
+                  "device": { "type": "string", "minLength": 1 },
+                  "type": { "type": ["string", "null"] },
+                  "total_mb": { "type": "number", "minimum": 0 },
+                  "free_mb": { "type": ["number", "null"], "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "domain": { "type": ["string", "null"] },
+        "machine_sid": { "type": ["string", "null"] },
+        "observed_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+      }
+    },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

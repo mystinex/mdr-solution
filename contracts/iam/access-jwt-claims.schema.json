@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/access-jwt-claims.schema.json",
+  "title": "AccessJwtClaims",
+  "description": "Access-token JWT claim set consumed by the Console/Platform API: sub, tenant_id, roles, delegation_id, session_epoch, iat, exp, jti, trace_id (IAM-003, IAM-006). Short-lived; never contains secrets.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sub", "tenant_id", "roles", "delegation_id", "session_epoch", "iat", "exp", "jti", "trace_id"],
+  "properties": {
+    "iss": { "type": ["string", "null"], "description": "Issuer." },
+    "aud": { "type": ["string", "null"], "description": "Audience." },
+    "sub": { "$ref": "../common/definitions.schema.json#/$defs/uuid", "description": "Subject user_id." },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "principal_type": { "$ref": "../common/definitions.schema.json#/$defs/principalType" },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/role" }
+    },
+    "scopes": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/permission" }
+    },
+    "delegation_id": { "type": ["string", "null"], "format": "uuid" },
+    "session_epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic session epoch; incrementing it revokes all prior tokens for the session."
+    },
+    "iat": { "$ref": "../common/definitions.schema.json#/$defs/epochMillis", "description": "Issued-at (UTC epoch seconds)." },
+    "exp": { "$ref": "../common/definitions.schema.json#/$defs/epochMillis", "description": "Expiry (UTC epoch seconds)." },
+    "jti": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

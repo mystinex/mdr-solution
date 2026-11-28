@@ -1,0 +1,8 @@
+{
+  "error_code": "SCHEMA_VALIDATION_FAILED",
+  "message": "Request body failed schema validation.",
+  "trace_id": "0123456789abcdef0123456789abcdef",
+  "details": [
+    { "field": "tenant_id", "reason": "required", "rejected_value_summary": null }
+  ]
+}

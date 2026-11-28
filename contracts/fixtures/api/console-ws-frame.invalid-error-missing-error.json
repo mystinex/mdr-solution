@@ -1,0 +1,13 @@
+{
+  "frame_version": "1.0.0",
+  "frame_type": "error",
+  "tenant_id": "tenant-acme-001",
+  "seq": 23,
+  "sent_at": "2026-11-27T08:06:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "request_id": "req-err-001",
+  "payload": {
+    "retryable": false,
+    "retry_after_seconds": null
+  }
+}

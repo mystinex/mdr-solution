@@ -1,0 +1,25 @@
+{
+  "contract_version": "1.0.0",
+  "engine": "postgresql",
+  "schema_name": "mdr",
+  "phase": "phase_1_mvp",
+  "timezone_policy": "UTC",
+  "migration_policy": "forward_only",
+  "tables": [
+    {
+      "name": "gold_events",
+      "purpose": "Invalid: tenant_id does not lead the primary key of a tenant-scoped table.",
+      "data_class": "gold",
+      "tenant_scoped": true,
+      "immutable": true,
+      "phase": "phase_1_mvp",
+      "primary_key": ["gold_event_id", "tenant_id"],
+      "columns": [
+        { "name": "tenant_id", "type": "varchar", "type_args": "(64)", "nullable": false, "description": "Tenant key." },
+        { "name": "gold_event_id", "type": "uuid", "nullable": false, "description": "Gold event id." },
+        { "name": "ocsf_event", "type": "jsonb", "nullable": false, "description": "OCSF event." },
+        { "name": "created_at", "type": "timestamptz", "nullable": false, "description": "Creation time." }
+      ]
+    }
+  ]
+}

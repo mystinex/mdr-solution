@@ -1,0 +1,10 @@
+{
+  "classification_version": "1.0.0",
+  "classification_id": "cls-gold",
+  "data_layer": "gold",
+  "classification": "secret",
+  "sensitivity_tags": [],
+  "pii": true,
+  "created_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

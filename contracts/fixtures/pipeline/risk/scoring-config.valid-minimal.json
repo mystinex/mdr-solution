@@ -1,0 +1,26 @@
+{
+  "config_id": "cfg-risk-default",
+  "config_version": "1.0.0",
+  "tenant_id": null,
+  "scope": "platform",
+  "status": "active",
+  "factors": [
+    {
+      "name": "detection_confidence",
+      "weight": 0.5,
+      "source": "detection_confidence"
+    }
+  ],
+  "severity_ranges": [
+    {
+      "severity": "Low",
+      "min_score": 0,
+      "max_score": 39
+    },
+    {
+      "severity": "Critical",
+      "min_score": 40,
+      "max_score": 100
+    }
+  ]
+}

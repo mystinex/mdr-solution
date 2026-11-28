@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/incident-update-request.schema.json",
+  "title": "IncidentUpdateRequest",
+  "description": "Console request to perform a supported incident lifecycle action (status, assignment, severity, note, resolution, closure reason, false-positive determination, reopen). Uses optimistic concurrency via expected_updated_at and is always audited; the server validates status transitions and rejects invalid ones.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-28): Non-breaking additive - added resolution, closure_reason, false_positive and reopen action fields so the request covers all API-003 lifecycle actions."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version",
+    "request_id",
+    "incident_id",
+    "tenant_id",
+    "actor",
+    "expected_updated_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/incidentStatus" },
+    "assignee": { "type": ["string", "null"] },
+    "severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
+    "add_note": { "type": ["string", "null"] },
+    "resolution": { "type": ["string", "null"], "description": "Resolution summary when moving to resolved/closed." },
+    "closure_reason": { "type": ["string", "null"], "description": "Closure reason when closing an incident." },
+    "false_positive": { "type": "boolean", "description": "Mark or clear a false-positive determination." },
+    "reopen": { "type": "boolean", "const": true, "description": "Reopen a resolved/closed incident." },
+    "actor": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "expected_updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  },
+  "anyOf": [
+    { "required": ["status"] },
+    { "required": ["assignee"] },
+    { "required": ["severity"] },
+    { "required": ["add_note"] },
+    { "required": ["resolution"] },
+    { "required": ["closure_reason"] },
+    { "required": ["false_positive"] },
+    { "required": ["reopen"] }
+  ]
+}

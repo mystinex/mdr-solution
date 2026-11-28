@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/detection-content-validate-response.schema.json",
+  "title": "DetectionContentValidateResponse",
+  "description": "Result of stateless detection-content validation. Reports valid/invalid, structured errors/warnings, and a non-authoritative normalized summary. Never activates content.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "content_kind",
+    "content_id",
+    "version",
+    "result",
+    "errors",
+    "validated_at",
+    "trace_id"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "content_kind": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" },
+    "content_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "result": { "$ref": "../common/definitions.schema.json#/$defs/validationResultStatus" },
+    "errors": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/errorDetail" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "message": { "type": "string" },
+          "field": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "normalized_summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Non-authoritative summary (e.g. routes count, referenced config ids). Not persisted as truth."
+    },
+    "validated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

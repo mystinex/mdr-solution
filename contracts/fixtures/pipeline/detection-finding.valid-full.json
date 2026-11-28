@@ -1,0 +1,78 @@
+{
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "event_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3302"
+  ],
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-finding-3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "origin_type": "correlated_sequence",
+  "detection_confidence": 0.9,
+  "severity": "Critical",
+  "severity_id": 5,
+  "rule_refs": [
+    {
+      "stage": "event_template",
+      "id": "ET-WIN-4624",
+      "version": "1.0.0"
+    },
+    {
+      "stage": "pattern_map",
+      "id": "PM-WIN-LOGON",
+      "version": "1.0.0"
+    },
+    {
+      "stage": "pattern_template",
+      "id": "PT-LOGON-002",
+      "version": "1.0.0"
+    },
+    {
+      "stage": "correlation_map",
+      "id": "CM-CRED",
+      "version": "1.0.0"
+    },
+    {
+      "stage": "correlation_template",
+      "id": "CT-PASSWORDSPRAY",
+      "version": "1.0.0"
+    }
+  ],
+  "evidence_refs": [
+    {
+      "gold_event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+      "raw_ref": "bronze://t/4624/1",
+      "silver_ref": "silver://t/a/1",
+      "matched_attributes": [
+        "ocsf_event.status_id"
+      ]
+    },
+    {
+      "gold_event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3302",
+      "matched_attributes": [
+        "ocsf_event.user.name"
+      ]
+    }
+  ],
+  "detected_at": "2026-11-25T12:34:57.001Z",
+  "pipeline_context": {
+    "threat_key": "failed_logon_spray",
+    "remediation_status": "succeeded",
+    "related_finding_ids": [
+      "3f2504e0-4f89-41d3-9a0c-0305e82c3304"
+    ],
+    "risk_score": 82.5,
+    "mitre_mapping_confidence": 0.6,
+    "classification_category": "mitre_attack",
+    "classification_reason": "Sequence matches T1110 brute force with evidence-backed tactics.",
+    "enrichment_status": "completed",
+    "enrichment_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+    "enrichment": {
+      "confirmed_observations": 2,
+      "hypotheses": 1,
+      "kb_version": "1.0.0"
+    }
+  }
+}

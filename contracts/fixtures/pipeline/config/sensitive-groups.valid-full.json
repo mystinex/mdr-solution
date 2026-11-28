@@ -1,0 +1,26 @@
+{
+  "config_id": "cfg-sensitive-groups-001",
+  "config_type": "sensitive_groups",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "groups": [
+      {
+        "match_type": "well_known",
+        "value": "Domain Admins",
+        "domain": null,
+        "domain_sid": "S-1-5-21-100"
+      },
+      {
+        "match_type": "rid",
+        "value": 512
+      },
+      {
+        "match_type": "name",
+        "value": "Enterprise Admins",
+        "domain": "ACME"
+      }
+    ]
+  }
+}

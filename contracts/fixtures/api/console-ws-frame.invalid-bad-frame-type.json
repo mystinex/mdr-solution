@@ -1,0 +1,9 @@
+{
+  "frame_version": "1.0.0",
+  "frame_type": "incident_notification",
+  "tenant_id": "tenant-acme-001",
+  "seq": 5,
+  "sent_at": "2026-11-27T08:00:04.000Z",
+  "trace_id": "trace-0000000000000001",
+  "payload": {}
+}

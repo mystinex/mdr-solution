@@ -1,0 +1,26 @@
+{
+  "query_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "page": 1,
+  "page_size": 50,
+  "status": [
+    "open",
+    "investigating"
+  ],
+  "severity": [
+    "High",
+    "Critical"
+  ],
+  "classification_category": [
+    "mitre_attack"
+  ],
+  "assignee": "analyst-01",
+  "device_id": "win-endpoint-0001",
+  "from": "2026-11-25T12:34:56.789Z",
+  "to": "2026-11-26T08:00:00.000Z",
+  "text": "brute force",
+  "sort": {
+    "field": "risk_score",
+    "direction": "desc"
+  }
+}

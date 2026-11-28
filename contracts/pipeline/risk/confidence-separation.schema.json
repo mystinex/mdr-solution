@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/confidence-separation.schema.json",
+  "title": "ConfidenceSeparation",
+  "description": "Explicit separation of detection confidence, MITRE mapping confidence, and overall risk score for a finding, so RAG output can never inflate risk. Deterministically derived; no LLM input to risk_score.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "separation_version",
+    "finding_id",
+    "tenant_id",
+    "detection_confidence",
+    "mitre_mapping_confidence",
+    "overall_risk_score",
+    "severity",
+    "classification_category",
+    "created_at"
+  ],
+  "properties": {
+    "separation_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "finding_id": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "mitre_mapping_confidence": { "$ref": "../../common/definitions.schema.json#/$defs/mitreMappingConfidence" },
+    "overall_risk_score": { "type": "number", "minimum": 0, "maximum": 100 },
+    "severity": { "$ref": "../../common/definitions.schema.json#/$defs/severityName" },
+    "classification_category": { "$ref": "../../common/definitions.schema.json#/$defs/classificationCategory" },
+    "rag_excluded_from_risk": {
+      "type": "boolean",
+      "const": true,
+      "description": "Invariant: RAG hypotheses never contribute to overall_risk_score."
+    },
+    "created_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

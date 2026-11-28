@@ -1,0 +1,10 @@
+{
+  "frame_version": "1.0.0",
+  "frame_type": "notification",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "seq": 42,
+  "event": "incident_created",
+  "emitted_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

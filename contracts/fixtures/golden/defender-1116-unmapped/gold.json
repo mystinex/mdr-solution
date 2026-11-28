@@ -1,0 +1,34 @@
+{
+  "wrapper_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "event_time": "2026-11-25T12:34:56.789Z",
+  "ingest_time": "2026-11-25T12:35:01.234Z",
+  "mapping_status": "unmapped",
+  "source_provenance": {
+    "os_type": "windows",
+    "collector_channel": "Microsoft-Windows-Windows Defender/Operational",
+    "provider": "Microsoft-Windows-Windows Defender",
+    "source_event_id": 1116,
+    "silver_ref": "silver://tenant-acme-001/agent-win-0001/3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+    "ocsf_version": "1.3.0"
+  },
+  "pipeline_context": {
+    "event_template_id": "ET-DEF-001",
+    "correlation_keys": {
+      "threat_key": "Trojan:Win32/Emotet"
+    }
+  },
+  "unmapped_reason": "no_ocsf_class",
+  "unmapped": {
+    "event_id": 1116,
+    "threat_name": "Trojan:Win32/Emotet",
+    "severity": "High",
+    "action": "Quarantine",
+    "action_success": true
+  }
+}

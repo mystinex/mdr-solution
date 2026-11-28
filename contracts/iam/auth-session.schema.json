@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/auth-session.schema.json",
+  "title": "AuthSession",
+  "description": "Console authentication/session DTO covering login, MFA verification, refresh, logout and session revoke outcomes (API-001, IAM-003, IAM-006). Tokens are returned once and never logged.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["auth_version", "operation", "trace_id"],
+  "properties": {
+    "auth_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "operation": { "type": "string", "enum": ["login", "mfa_verify", "refresh", "logout", "revoke_session"] },
+    "tenant_id": { "type": ["string", "null"] },
+    "user_id": { "type": ["string", "null"], "format": "uuid" },
+    "session_id": { "type": ["string", "null"], "format": "uuid" },
+    "access_token": { "type": ["string", "null"], "description": "Short-lived access JWT; returned once." },
+    "refresh_token": { "type": ["string", "null"], "description": "Opaque refresh token; returned once." },
+    "token_type": { "type": ["string", "null"], "enum": ["Bearer", null] },
+    "expires_in_seconds": { "type": ["integer", "null"], "minimum": 1 },
+    "mfa_required": { "type": "boolean" },
+    "mfa_method": { "type": ["string", "null"], "enum": ["totp", "recovery_code", null] },
+    "session_epoch": { "type": ["integer", "null"], "minimum": 0 },
+    "issued_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

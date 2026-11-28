@@ -1,0 +1,21 @@
+{
+  "config_id": "cfg-expected-priv-001",
+  "config_type": "expected_privileged_accounts",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "accounts": [
+      {
+        "match_type": "upn",
+        "value": "da-breakglass@acme.local",
+        "domain": "ACME"
+      },
+      {
+        "match_type": "sid",
+        "value": "S-1-5-21-100-500"
+      }
+    ],
+    "treat_unknown_as_unexpected": true
+  }
+}

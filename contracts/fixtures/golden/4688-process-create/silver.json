@@ -1,0 +1,34 @@
+{
+  "silver_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3302",
+  "event_time": "2026-11-25T12:34:56.789Z",
+  "collection_time": "2026-11-25T12:34:57.100Z",
+  "priority": "P0",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3302",
+  "source_provenance": {
+    "os_type": "windows",
+    "collector_channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "source_event_id": 4688,
+    "raw_ref": "bronze://tenant-acme-001/4688/3302"
+  },
+  "device_context": {
+    "hostname": "WIN-EP-01",
+    "os_name": "Windows 11 Pro",
+    "os_version": "10.0.22631",
+    "ip_addresses": [
+      "10.10.20.15"
+    ]
+  },
+  "payload": {
+    "EventID": 4688,
+    "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+    "CommandLine": "cmd.exe /c whoami",
+    "SubjectUserName": "alice",
+    "ParentProcessName": "C:\\Windows\\explorer.exe"
+  }
+}

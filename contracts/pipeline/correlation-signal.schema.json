@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/correlation-signal.schema.json",
+  "title": "CorrelationSignal",
+  "description": "Asynchronous signal emitted by the Pattern stage to the Correlation stage when a Pattern Template matches and emit_correlation_signal=true. Carries the contributing detection, grouping entity context, and trace/idempotency fields. Consumed statefully by Correlation Templates.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "signal_version",
+    "signal_id",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "event_id",
+    "detection_id",
+    "pattern_template_id",
+    "pattern_template_version",
+    "signal_type",
+    "severity_id",
+    "event_time",
+    "trace_id",
+    "idempotency_key",
+    "entity_context"
+  ],
+  "properties": {
+    "signal_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "signal_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "event_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/uuid",
+      "description": "Gold event that triggered the stateless pattern match."
+    },
+    "detection_id": {
+      "$ref": "../common/definitions.schema.json#/$defs/uuid",
+      "description": "DetectionFinding emitted alongside the signal (direct/partial detection)."
+    },
+    "pattern_template_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "pattern_template_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "signal_type": { "type": "string", "minLength": 1 },
+    "severity_id": { "$ref": "../common/definitions.schema.json#/$defs/severityId" },
+    "detection_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "event_time": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Endpoint event occurrence time (UTC), used for windowing/ordering/clock-drift."
+    },
+    "observed_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Backend time the signal was produced (UTC)."
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "scenario_id": {
+      "type": ["string", "null"],
+      "description": "Optional detection scenario tag for cross-scenario routing (e.g. DET-S-047)."
+    },
+    "entity_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Resolved grouping entity attributes used to key correlation windows.",
+      "properties": {
+        "account": { "type": ["string", "null"] },
+        "source": { "type": ["string", "null"] },
+        "group": { "type": ["string", "null"] },
+        "initiating_account": { "type": ["string", "null"] },
+        "threat_key": { "type": ["string", "null"] }
+      }
+    },
+    "correlation_hints": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional routing hints for Correlation Maps (consumed, never authoritative for isolation).",
+      "properties": {
+        "target_correlation_template_ids": {
+          "type": "array",
+          "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+        },
+        "candidate_group_by_keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["tenant_id", "agent_id", "device_id", "account", "source", "threat_key", "group", "initiating_account"]
+          }
+        }
+      }
+    }
+  }
+}

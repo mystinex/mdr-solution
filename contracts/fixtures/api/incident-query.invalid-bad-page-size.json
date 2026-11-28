@@ -1,0 +1,6 @@
+{
+  "query_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "page": 1,
+  "page_size": 500
+}

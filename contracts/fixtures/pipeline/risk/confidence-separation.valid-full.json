@@ -1,0 +1,12 @@
+{
+  "separation_version": "1.0.0",
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "detection_confidence": 0.9,
+  "mitre_mapping_confidence": 0.6,
+  "overall_risk_score": 72.5,
+  "severity": "High",
+  "classification_category": "mitre_attack",
+  "created_at": "2026-11-26T08:00:00.000Z",
+  "rag_excluded_from_risk": true
+}

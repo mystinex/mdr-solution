@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-policy-update.schema.json",
+  "title": "AgentPolicyUpdate",
+  "description": "Backend-pushed collection/buffering/transport policy for a specific agent. Effective on acknowledgement; carries a signature for integrity. Deterministic config, not detection content.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added optional content_hash for integrity verification, aligning the standalone policy contract with the policy_update WS payload."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_version",
+    "policy_id",
+    "tenant_id",
+    "agent_id",
+    "issued_at",
+    "collection_policy",
+    "buffering_policy",
+    "transport_policy",
+    "trace_id"
+  ],
+  "properties": {
+    "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "policy_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "issued_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "collection_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channels": { "type": "array", "items": { "type": "string" } },
+        "etw_sessions": { "type": "array", "items": { "type": "string" } },
+        "priority_overrides": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "buffering_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_disk_mb": { "type": "integer", "minimum": 0 },
+        "max_memory_mb": { "type": "integer", "minimum": 0 },
+        "batch_size": { "type": "integer", "minimum": 1 },
+        "flush_interval_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "transport_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "batch_max_events": { "type": "integer", "minimum": 1 },
+        "backoff_seconds": { "type": "integer", "minimum": 1 },
+        "heartbeat_interval_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "signature": { "type": ["string", "null"] },
+    "content_hash": {
+      "type": ["string", "null"],
+      "description": "Integrity hash over the policy content, matching the policy_update WS payload."
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

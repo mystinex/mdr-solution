@@ -1,0 +1,14 @@
+{
+  "tenant_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "name": "Acme Corp",
+  "status": "suspended",
+  "region": "us-east-1",
+  "msp_tenant_id": "tenant-msp-001",
+  "plan": "enterprise",
+  "suspended_reason": "billing",
+  "created_at": "2026-11-27T08:00:00.000Z",
+  "updated_at": "2026-11-27T09:00:00.000Z",
+  "deleted_at": null,
+  "trace_id": "trace-0000000000000001"
+}

@@ -1,0 +1,16 @@
+{
+  "profile_version": "1.0.0",
+  "device_id": "win-endpoint-0001",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "hostname": "WIN-EP-01",
+  "os": {
+    "type": "windows",
+    "version": "10.0.22631"
+  },
+  "update_mode": "snapshot",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "hardware": {
+    "memory_mb": -1
+  }
+}

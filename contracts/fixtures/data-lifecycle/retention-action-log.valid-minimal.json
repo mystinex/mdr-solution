@@ -1,0 +1,14 @@
+{
+  "action_log_version": "1.0.0",
+  "action_id": "00000022-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "data_layer": "gold",
+  "action": "delete",
+  "resource_type": "gold_event",
+  "record_count": 100,
+  "policy_version": "1.0.0",
+  "performed_by": "system",
+  "performed_at": "2026-11-27T08:00:00.000Z",
+  "outcome": "success",
+  "trace_id": "trace-0000000000000001"
+}

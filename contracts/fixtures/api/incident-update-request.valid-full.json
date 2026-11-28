@@ -1,0 +1,17 @@
+{
+  "request_version": "1.0.0",
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "status": "resolved",
+  "actor": "analyst-01",
+  "expected_updated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-upd-3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "assignee": "analyst-02",
+  "severity": "Critical",
+  "add_note": "Escalated and resolved.",
+  "resolution": "Malicious service removed and host isolated.",
+  "closure_reason": "true_positive_remediated",
+  "false_positive": false
+}

@@ -1,0 +1,12 @@
+{
+  "policy_version": "1.0.0",
+  "policy_id": "cp-default",
+  "tenant_id": null,
+  "grouping_keys": [
+    "tenant_id",
+    "threat_key"
+  ],
+  "time_window_seconds": 600,
+  "merge_strategy": "merge_all",
+  "severity_escalation": "max"
+}

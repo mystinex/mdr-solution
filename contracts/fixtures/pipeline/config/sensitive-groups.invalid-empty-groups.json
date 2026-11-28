@@ -1,0 +1,10 @@
+{
+  "config_id": "cfg-bad",
+  "config_type": "sensitive_groups",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "groups": []
+  }
+}

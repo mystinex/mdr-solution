@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/persistence/redis-key-layout.schema.json",
+  "title": "RedisKeyLayoutContract",
+  "description": "Phase 1 (Windows MVP) Redis key-layout contract for ephemeral state, caches and Redis Streams. Every non-stream key MUST be tenant-scoped and carry an explicit TTL; Redis is never the sole durable store for Gold events, findings, incidents or audit (ADR-0009). Logical stream names map 1:1 to Kafka topics in Phase 2+ behind the EventBus adapter (ADR-0007).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.1.0 (2026-11-27): New - initial Phase 1 Redis key namespace, TTL, atomicity and logical-stream/consumer-group contract."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "redis_version", "key_prefix", "policies", "namespaces", "streams"],
+  "properties": {
+    "contract_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "redis_version": {
+      "type": "string",
+      "pattern": "^7(\\.[0-9]+)?$",
+      "default": "7",
+      "description": "Minimum supported Redis major version (Phase 1 MVP baseline: 7)."
+    },
+    "key_prefix": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+      "description": "Deployment-wide prefix applied by the Redis adapter to every physical key."
+    },
+    "policies": { "$ref": "#/$defs/policies" },
+    "namespaces": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/namespace" } },
+    "streams": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stream" } }
+  },
+  "$defs": {
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aof_enabled", "require_ttl_for_non_stream_keys", "tenant_scoped_keys", "maxmemory_policy", "stream_trim_strategy", "stream_key_template"],
+      "properties": {
+        "aof_enabled": {
+          "type": "boolean",
+          "const": true,
+          "description": "AOF is enabled so active correlation windows/sessions survive restart (ADR-0022)."
+        },
+        "require_ttl_for_non_stream_keys": { "type": "boolean", "const": true },
+        "tenant_scoped_keys": { "type": "boolean", "const": true, "description": "All non-stream keys embed {tenant_id} to preserve tenant isolation." },
+        "maxmemory_policy": {
+          "type": "string",
+          "enum": ["noeviction", "volatile-lru", "volatile-ttl", "allkeys-lru"],
+          "default": "noeviction"
+        },
+        "stream_trim_strategy": { "type": "string", "enum": ["approx_maxlen", "exact_maxlen"], "default": "approx_maxlen" },
+        "stream_key_template": {
+          "type": "string",
+          "const": "{logical_stream}",
+          "description": "Physical stream key equals the canonical logical stream name (common streamName); adapters may add a prefix in Phase 2+."
+        },
+        "consumer_group_convention": {
+          "type": "string",
+          "const": "cg.<service>",
+          "description": "Consumer group naming convention (backend gateway architecture)."
+        },
+        "idempotency_ttl_seconds": { "type": "integer", "minimum": 60 },
+        "notes": { "type": "string" }
+      }
+    },
+    "dataType": {
+      "type": "string",
+      "enum": ["string", "hash", "list", "set", "zset", "stream", "bitmap", "hll"],
+      "description": "Redis value type stored at the key."
+    },
+    "atomicOperation": {
+      "type": "string",
+      "enum": ["set_nx_ex", "lua", "multi_exec", "pipeline", "xadd", "xautoclaim", "incr_expire", "getex"],
+      "description": "Approved atomic primitive used for this namespace. Use SET NX EX for idempotency claims and Lua/MULTI for correlation threshold/sequence checks."
+    },
+    "namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "pattern", "data_type", "purpose", "durability", "tenant_scoped", "atomic_operations", "phase"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Key template, e.g. tenant:{tenant_id}:idem:{stage}:{idempotency_key}."
+        },
+        "data_type": { "$ref": "#/$defs/dataType" },
+        "purpose": { "type": "string", "minLength": 1 },
+        "durability": {
+          "type": "string",
+          "enum": ["ephemeral", "durable_cache"],
+          "description": "ephemeral = reconstructible/loss-tolerant; durable_cache = AOF-backed but still not a system of record."
+        },
+        "tenant_scoped": { "type": "boolean" },
+        "ttl_seconds": { "type": "integer", "minimum": 1, "description": "Mandatory explicit TTL for non-stream keys." },
+        "max_ttl_seconds": { "type": "integer", "minimum": 1 },
+        "atomic_operations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/atomicOperation" } },
+        "phase": { "type": "string", "enum": ["phase_1_mvp", "phase_2_plus"] },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "durability": { "enum": ["ephemeral", "durable_cache"] } }, "required": ["durability"] },
+          "then": { "required": ["ttl_seconds"] }
+        },
+        {
+          "if": { "properties": { "tenant_scoped": { "const": true } }, "required": ["tenant_scoped"] },
+          "then": { "properties": { "pattern": { "pattern": "\\{tenant_id\\}" } } }
+        }
+      ]
+    },
+    "stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["logical_stream", "consumer_groups", "maxlen", "trim_strategy", "dlq_logical_stream", "phase"],
+      "properties": {
+        "logical_stream": {
+          "$ref": "../common/definitions.schema.json#/$defs/streamName",
+          "description": "Canonical logical stream name (broker-agnostic)."
+        },
+        "consumer_groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^cg\\.[a-z][a-z0-9-]*$" }
+        },
+        "maxlen": { "type": "integer", "minimum": 1, "description": "Bounded trimming length (MAXLEN ~)." },
+        "trim_strategy": { "type": "string", "enum": ["approx_maxlen", "exact_maxlen"] },
+        "max_delivery_attempts": { "type": "integer", "minimum": 1 },
+        "claim_idle_ms": { "type": "integer", "minimum": 1000, "description": "XAUTOCLAIM idle threshold for crashed-consumer recovery." },
+        "dlq_logical_stream": {
+          "$ref": "../common/definitions.schema.json#/$defs/streamName",
+          "description": "Dead-letter logical stream for permanently failed items."
+        },
+        "phase": { "type": "string", "enum": ["phase_1_mvp", "phase_2_plus"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "trim_strategy": { "const": "approx_maxlen" } }, "required": ["trim_strategy"] },
+          "then": { "properties": { "maxlen": { "minimum": 1000 } } }
+        }
+      ]
+    }
+  }
+}

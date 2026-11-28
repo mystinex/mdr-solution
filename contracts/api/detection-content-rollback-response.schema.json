@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/detection-content-rollback-response.schema.json",
+  "title": "DetectionContentRollbackResponse",
+  "description": "Result of a detection-content rollback with the restored active_version, source version rolled back from, and an immutable audit reference.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "content_kind",
+    "content_id",
+    "scope",
+    "tenant_id",
+    "active_version",
+    "rolled_back_from",
+    "rolled_back_to",
+    "rolled_back_at",
+    "audit_ref",
+    "trace_id"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "content_kind": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" },
+    "content_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "scope": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" },
+    "tenant_id": { "type": ["string", "null"] },
+    "active_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Version now active after rollback."
+    },
+    "rolled_back_from": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
+    },
+    "rolled_back_to": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "rolled_back_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "audit_ref": { "type": "string", "minLength": 1 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

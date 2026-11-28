@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/messaging/messaging-envelope.schema.json",
+  "title": "MessagingEnvelope",
+  "description": "Broker-agnostic transport envelope wrapping any canonical payload on a logical stream. Adapters map this to Redis Streams or Kafka without changing domain services. Enforces trace/idempotency propagation, DLQ-replay traceability and a canonical schema reference.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "1.0.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "1.0.0 (2026-11-27): BREAKING - renamed produced_at to published_at to match the canonical broker envelope in MDR_Backend_Gateway_Architecture/MDR_End_to_End_Architecture and the messaging skill; added optional schema_version payload-schema descriptor. Migration: producers emit published_at; consumers drop produced_at. Pre-approval only, so no dual-field compatibility window is required.",
+    "0.2.0 (2026-11-27): Non-breaking additive - added correlation_id, causation_id, reply_to, redelivered, original_stream and content_encoding for DLQ replay and broker portability."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "envelope_version",
+    "message_id",
+    "stream",
+    "tenant_id",
+    "trace_id",
+    "idempotency_key",
+    "published_at",
+    "producer",
+    "schema_ref",
+    "content_type",
+    "payload"
+  ],
+  "properties": {
+    "envelope_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "message_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "stream": { "$ref": "../common/definitions.schema.json#/$defs/streamName" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "published_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "producer": { "type": "string", "minLength": 1 },
+    "schema_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical payload schema id + version, e.g. https://mdr.local/contracts/silver/silver-envelope.schema.json@1.0.0."
+    },
+    "schema_version": {
+      "$ref": "../common/definitions.schema.json#/$defs/schemaVersion",
+      "description": "Optional payload schema semantic version; schema_ref remains authoritative when both are present."
+    },
+    "content_type": { "type": "string", "const": "application/json" },
+    "content_encoding": { "type": "string", "enum": ["utf-8"], "default": "utf-8" },
+    "partition_key": { "type": ["string", "null"], "description": "Optional ordering key (e.g. tenant_id:device_id)." },
+    "correlation_id": { "type": ["string", "null"], "description": "Groups related messages across stages (non-authoritative)." },
+    "causation_id": { "type": ["string", "null"], "description": "message_id of the message that caused this one." },
+    "reply_to": { "type": ["string", "null"], "description": "Logical stream for correlated replies, when applicable." },
+    "headers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Portable string headers (non-authoritative metadata)."
+    },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "redelivered": { "type": "boolean", "default": false },
+    "original_stream": {
+      "$ref": "../common/definitions.schema.json#/$defs/streamName",
+      "description": "For DLQ replay: the stream the message originated from."
+    },
+    "dlq_ref": { "type": ["string", "null"], "description": "Set when this message is a DLQ replay reference." },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Verbatim canonical payload (Silver/Gold/signal/finding/incident/notification). Untrusted."
+    }
+  }
+}

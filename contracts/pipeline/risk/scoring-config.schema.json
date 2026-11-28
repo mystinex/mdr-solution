@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/scoring-config.schema.json",
+  "title": "RiskScoringConfig",
+  "description": "Tenant-scoped, versioned, deterministic risk-scoring configuration. Defines weighted factors and severity score ranges. No LLM participates; RAG hypotheses must never contribute weights. Platform scope provides defaults; tenant scope may override where permitted.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "config_id",
+    "config_version",
+    "tenant_id",
+    "scope",
+    "status",
+    "factors",
+    "severity_ranges"
+  ],
+  "properties": {
+    "config_id": { "$ref": "../../common/definitions.schema.json#/$defs/identifier" },
+    "config_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "type": ["string", "null"] },
+    "scope": { "$ref": "../../common/definitions.schema.json#/$defs/contentScope" },
+    "status": { "$ref": "../../common/definitions.schema.json#/$defs/contentStatus" },
+    "effective_from": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "description": { "type": "string" },
+    "factors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "weight", "source"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+          "source": {
+            "type": "string",
+            "enum": [
+              "detection_confidence",
+              "severity_id",
+              "asset_criticality",
+              "mitre_mapping_confidence",
+              "threat_key",
+              "remediation_status",
+              "classification_category"
+            ]
+          },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "severity_ranges": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered, contiguous score bands mapping risk_score to severity. Must cover 0-100.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "min_score", "max_score"],
+        "properties": {
+          "severity": { "$ref": "../../common/definitions.schema.json#/$defs/severityName" },
+          "min_score": { "type": "number", "minimum": 0, "maximum": 100 },
+          "max_score": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "confidence_weighting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "detection_confidence_weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mitre_confidence_weight": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "dedup_window_seconds": { "type": "integer", "minimum": 1 },
+    "allow_tenant_override": { "type": "boolean", "default": true },
+    "created_by": { "type": ["string", "null"] },
+    "created_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

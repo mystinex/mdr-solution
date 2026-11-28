@@ -1,0 +1,16 @@
+{
+  "policy_version": "1.0.0",
+  "policy_id": "cp-default",
+  "tenant_id": "tenant-acme-001",
+  "grouping_keys": [
+    "tenant_id",
+    "threat_key",
+    "device_id"
+  ],
+  "time_window_seconds": 600,
+  "merge_strategy": "merge_by_threat_key",
+  "severity_escalation": "max",
+  "max_findings_per_incident": 100,
+  "auto_create": true,
+  "description": "Acme consolidation."
+}

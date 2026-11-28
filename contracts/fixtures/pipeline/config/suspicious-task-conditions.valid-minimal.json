@@ -1,0 +1,17 @@
+{
+  "config_id": "cfg-task-cond-min-001",
+  "config_type": "suspicious_task_conditions",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "match_mode": "all",
+    "conditions": [
+      {
+        "field": "unmapped.win.task.action",
+        "operator": "contains",
+        "value": "powershell"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "concurrency_version": "1.0.0",
+  "resource_type": "incident",
+  "resource_id": "00000001-1111-4111-8111-111111111111",
+  "version": -1,
+  "expected_version": 3
+}

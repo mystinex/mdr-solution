@@ -1,0 +1,5 @@
+{
+  "field": "ocsf_event.device.uid",
+  "operator": "sql_equals",
+  "value": "x"
+}

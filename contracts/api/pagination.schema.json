@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/pagination.schema.json",
+  "title": "Pagination",
+  "description": "Cursor-based pagination conventions for Console/Platform API list endpoints. Stable opaque cursor, bounded default and maximum page sizes, consistent filtering/sorting. Page-number pagination (page/page_size) is retained for incident-query; cursor pagination is the canonical forward-compatible form.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pagination_version", "limit"],
+  "properties": {
+    "pagination_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "cursor": {
+      "type": ["string", "null"],
+      "description": "Opaque cursor returned by a previous page; null/omitted for the first page."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 50,
+      "description": "Requested page size; server clamps to the configured maximum."
+    },
+    "sort": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "direction": { "type": "string", "enum": ["asc", "desc"] }
+      }
+    },
+    "next_cursor": {
+      "type": ["string", "null"],
+      "description": "Opaque cursor for the next page; null when no more results."
+    },
+    "has_more": { "type": "boolean" },
+    "total_count": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Optional total count; may be null for large/unbounded result sets."
+    }
+  }
+}

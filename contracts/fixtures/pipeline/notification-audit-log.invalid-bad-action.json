@@ -1,0 +1,10 @@
+{
+  "audit_version": "1.0.0",
+  "audit_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "notification_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3306",
+  "tenant_id": "tenant-acme-001",
+  "action": "delete",
+  "actor": "notifier",
+  "occurred_at": "2026-11-26T08:00:00.000Z",
+  "entry_hash": "sha256:ccc333"
+}

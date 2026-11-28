@@ -1,0 +1,12 @@
+{
+  "pagination_version": "1.0.0",
+  "cursor": "eyJpZCI6IjEyMyJ9",
+  "limit": 100,
+  "sort": {
+    "field": "created_at",
+    "direction": "desc"
+  },
+  "next_cursor": "eyJpZCI6IjQ1NiJ9",
+  "has_more": true,
+  "total_count": 1234
+}

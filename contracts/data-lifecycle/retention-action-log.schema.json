@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/retention-action-log.schema.json",
+  "title": "RetentionActionLog",
+  "description": "Durable log of retention lifecycle actions (archive, delete, restore, hold, export, redact) with counts, policy version and outcome (DAT-003). Audit-grade, separate from operational telemetry.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action_log_version", "action_id", "tenant_id", "data_layer", "action", "resource_type", "record_count", "policy_version", "performed_by", "performed_at", "outcome", "trace_id"],
+  "properties": {
+    "action_log_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "action_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "data_layer": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" },
+    "action": { "$ref": "../common/definitions.schema.json#/$defs/retentionAction" },
+    "resource_type": { "type": "string", "minLength": 1 },
+    "resource_ids": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+    },
+    "record_count": { "type": "integer", "minimum": 0 },
+    "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "performed_by": { "type": "string", "minLength": 1, "description": "User/service identity or 'system'." },
+    "performed_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "outcome": { "type": "string", "enum": ["success", "failure"] },
+    "detail": { "type": ["string", "null"] },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

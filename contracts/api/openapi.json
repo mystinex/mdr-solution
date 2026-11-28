@@ -1,0 +1,705 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MDR Console & Platform API",
+    "version": "1.0.0",
+    "description": "Contract-first OpenAPI 3.1 specification for the MDR Console/Platform API (Phase 1 Windows MVP). Served at /openapi.json; canonical JSON Schemas live under contracts/. Tenant scoping is derived from the verified access token; all timestamps are UTC ISO-8601.",
+    "contact": { "name": "MDR Platform Team" },
+    "license": { "name": "Proprietary" }
+  },
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-28): Non-breaking additive - added incident device/user/time-range filters, incident audit-history endpoint, notification catch-up endpoint, and detection-content import/export endpoints to close API-002/003/005/009 and NTF-008 gaps."
+  ],
+  "servers": [
+    { "url": "https://mdr.local", "description": "MVP single-host deployment" }
+  ],
+  "tags": [
+    { "name": "Operations", "description": "Probes and machine-readable specification." },
+    { "name": "Auth", "description": "Login, MFA, refresh, logout and session revocation." },
+    { "name": "Incidents", "description": "Incident list, detail and updates." },
+    { "name": "Evidence", "description": "Paginated incident evidence with redaction metadata." },
+    { "name": "Notifications", "description": "Tenant-scoped notification history and HTTP catch-up." },
+    { "name": "Agents", "description": "Agent and device inventory (read-only in MVP)." },
+    { "name": "Detection Content", "description": "Validate, activate and roll back detection content." },
+    { "name": "Admin", "description": "Tenants, users, roles, delegations, audit and notification preferences." },
+    { "name": "Real-Time", "description": "WebSocket ticket and push channel." }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "healthz",
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": { "200": { "description": "Alive", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string" } } } } } } }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "readyz",
+        "summary": "Readiness probe",
+        "security": [],
+        "responses": { "200": { "description": "Ready" }, "503": { "description": "Not ready" } }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "metrics",
+        "summary": "Prometheus/OTel metrics (non-public)",
+        "security": [],
+        "responses": { "200": { "description": "Metrics text", "content": { "text/plain": { "schema": { "type": "string" } } } } }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["Operations"],
+        "operationId": "getOpenApi",
+        "summary": "Machine-readable specification",
+        "security": [],
+        "responses": { "200": { "description": "OpenAPI 3.1 document", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "authLogin",
+        "summary": "Authenticate a console user",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["tenant_id", "email", "password"], "properties": { "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" }, "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 1 } } } } }
+        },
+        "responses": {
+          "200": { "description": "Authenticated or MFA required", "content": { "application/json": { "schema": { "$ref": "../iam/auth-session.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "423": { "$ref": "#/components/responses/AuthError" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "authMfaVerify",
+        "summary": "Verify an MFA challenge",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "../iam/mfa-verification.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Verified session", "content": { "application/json": { "schema": { "$ref": "../iam/auth-session.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/AuthError" },
+          "423": { "$ref": "#/components/responses/AuthError" }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "authRefresh",
+        "summary": "Rotate refresh token and issue a new access token",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["refresh_token"], "properties": { "refresh_token": { "type": "string", "minLength": 1 } } } } } },
+        "responses": {
+          "200": { "description": "New tokens", "content": { "application/json": { "schema": { "$ref": "../iam/auth-session.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/AuthError" }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "authLogout",
+        "summary": "Log out the current session",
+        "responses": { "204": { "description": "Logged out" }, "401": { "$ref": "#/components/responses/AuthError" } }
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}/revoke": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "authRevokeSession",
+        "summary": "Revoke a session (self or admin)",
+        "parameters": [{ "name": "session_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Session revoked" }, "401": { "$ref": "#/components/responses/AuthError" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "tags": ["Incidents"],
+        "operationId": "listIncidents",
+        "summary": "List tenant incidents",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          { "name": "status", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/incidentStatus" } },
+          { "name": "severity", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/severityName" } },
+          { "name": "classification_category", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/classificationCategory" } },
+          { "name": "device_id", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } },
+          { "name": "assignee", "in": "query", "schema": { "type": "string" } },
+          { "name": "user", "in": "query", "schema": { "type": "string" }, "description": "Affected user/account filter." },
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "Inclusive UTC time-range start (last_seen)." },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "Inclusive UTC time-range end (first_seen)." },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["created_at", "updated_at", "risk_score", "severity"] } },
+          { "name": "direction", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"] } }
+        ],
+        "responses": {
+          "200": { "description": "Incident page", "content": { "application/json": { "schema": { "$ref": "./incident-list-response.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}": {
+      "get": {
+        "tags": ["Incidents"],
+        "operationId": "getIncident",
+        "summary": "Get incident detail",
+        "parameters": [{ "$ref": "#/components/parameters/IncidentId" }],
+        "responses": {
+          "200": { "description": "Incident", "content": { "application/json": { "schema": { "$ref": "../pipeline/incident.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Incidents"],
+        "operationId": "updateIncident",
+        "summary": "Update an incident (idempotent, optimistic concurrency)",
+        "parameters": [
+          { "$ref": "#/components/parameters/IncidentId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./incident-update-request.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Updated incident", "content": { "application/json": { "schema": { "$ref": "../pipeline/incident.schema.json" } } } },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/evidence": {
+      "get": {
+        "tags": ["Evidence"],
+        "operationId": "listIncidentEvidence",
+        "summary": "List incident evidence (redacted, paginated)",
+        "parameters": [
+          { "$ref": "#/components/parameters/IncidentId" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": { "description": "Evidence page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EvidencePage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/audit": {
+      "get": {
+        "tags": ["Incidents"],
+        "operationId": "listIncidentAudit",
+        "summary": "List incident audit history (hash-chained, paginated)",
+        "parameters": [
+          { "$ref": "#/components/parameters/IncidentId" },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": { "description": "Incident audit page", "content": { "application/json": { "schema": { "$ref": "./incident-audit-page.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/agents": {
+      "get": {
+        "tags": ["Agents"],
+        "operationId": "listAgents",
+        "summary": "List tenant agents",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "Agent page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AgentPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/agents/{agent_id}": {
+      "get": {
+        "tags": ["Agents"],
+        "operationId": "getAgent",
+        "summary": "Get agent detail",
+        "parameters": [{ "name": "agent_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } }],
+        "responses": {
+          "200": { "description": "Agent detail", "content": { "application/json": { "schema": { "$ref": "../agent/agent-health-report.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "tags": ["Agents"],
+        "operationId": "listDevices",
+        "summary": "List tenant devices",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "Device page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DevicePage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/devices/{device_id}": {
+      "get": {
+        "tags": ["Agents"],
+        "operationId": "getDevice",
+        "summary": "Get device profile",
+        "parameters": [{ "name": "device_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } }],
+        "responses": {
+          "200": { "description": "Device profile", "content": { "application/json": { "schema": { "$ref": "../agent/device-profile.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/detection-content": {
+      "get": {
+        "tags": ["Detection Content"],
+        "operationId": "listDetectionContent",
+        "summary": "List detection content with active-version pointers",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "name": "scope", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" } },
+          { "name": "content_kind", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" } }
+        ],
+        "responses": {
+          "200": { "description": "Detection content page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DetectionContentPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/detection-content/{content_kind}/{content_id}/validate": {
+      "post": {
+        "tags": ["Detection Content"],
+        "operationId": "validateDetectionContent",
+        "summary": "Validate detection content",
+        "parameters": [
+          { "name": "content_kind", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" } },
+          { "name": "content_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./detection-content-validate-request.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Validation result", "content": { "application/json": { "schema": { "$ref": "./detection-content-validate-response.schema.json" } } } },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/detection-content/{content_kind}/{content_id}/activate": {
+      "post": {
+        "tags": ["Detection Content"],
+        "operationId": "activateDetectionContent",
+        "summary": "Activate a detection-content version",
+        "parameters": [
+          { "name": "content_kind", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" } },
+          { "name": "content_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./detection-content-activate-request.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Activated", "content": { "application/json": { "schema": { "$ref": "./detection-content-activate-response.schema.json" } } } },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/detection-content/{content_kind}/{content_id}/rollback": {
+      "post": {
+        "tags": ["Detection Content"],
+        "operationId": "rollbackDetectionContent",
+        "summary": "Roll back detection content to a prior version",
+        "parameters": [
+          { "name": "content_kind", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" } },
+          { "name": "content_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./detection-content-rollback-request.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Rolled back", "content": { "application/json": { "schema": { "$ref": "./detection-content-rollback-response.schema.json" } } } },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/detection-content/import": {
+      "post": {
+        "tags": ["Detection Content"],
+        "operationId": "importDetectionContent",
+        "summary": "Import a portable detection-content bundle (validated; not auto-activated)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./detection-content-bundle.schema.json" } } } },
+        "responses": {
+          "202": {
+            "description": "Bundle accepted for validation",
+            "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["import_id", "status", "imported_count"], "properties": { "import_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" }, "status": { "type": "string", "enum": ["accepted", "rejected"] }, "imported_count": { "type": "integer", "minimum": 0 } } } } }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/v1/detection-content/{content_kind}/{content_id}/export": {
+      "get": {
+        "tags": ["Detection Content"],
+        "operationId": "exportDetectionContent",
+        "summary": "Export detection content as a portable bundle",
+        "parameters": [
+          { "name": "content_kind", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" } },
+          { "name": "content_id", "in": "path", "required": true, "schema": { "$ref": "../common/definitions.schema.json#/$defs/identifier" } },
+          { "name": "scope", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" } }
+        ],
+        "responses": {
+          "200": { "description": "Content bundle", "content": { "application/json": { "schema": { "$ref": "./detection-content-bundle.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/admin/tenants": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "listTenants",
+        "summary": "List tenants (platform/MSP admins)",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "Tenant page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TenantPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "listUsers",
+        "summary": "List tenant users",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "User page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "getRolePermissionMatrix",
+        "summary": "Get the canonical role-to-permission matrix",
+        "responses": {
+          "200": { "description": "Role/permission matrix", "content": { "application/json": { "schema": { "$ref": "../iam/role-permission-matrix.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/delegations": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "listDelegations",
+        "summary": "List MSP delegation grants",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "Delegation page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DelegationPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "listIdentityAudit",
+        "summary": "List identity/access audit events",
+        "parameters": [{ "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Cursor" }],
+        "responses": {
+          "200": { "description": "Audit page", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuditPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/notifications": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "getNotificationPreferences",
+        "summary": "Get tenant notification preferences",
+        "responses": {
+          "200": { "description": "Notification preferences", "content": { "application/json": { "schema": { "$ref": "../pipeline/notification-preferences.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "operationId": "listNotifications",
+        "summary": "List tenant notifications; supports incident filter and cursor catch-up",
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "name": "incident_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "catch_up", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "When true, return notifications after the supplied cursor for reconnection catch-up (API-005, NTF-008)." },
+          { "name": "status", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/notificationStatus" } }
+        ],
+        "responses": {
+          "200": { "description": "Notification page", "content": { "application/json": { "schema": { "$ref": "./notification-list-response.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/ws/ticket": {
+      "post": {
+        "tags": ["Real-Time"],
+        "operationId": "issueWsTicket",
+        "summary": "Issue a short-lived, single-use WebSocket ticket",
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "properties": { "scopes": { "type": "array", "items": { "$ref": "../common/definitions.schema.json#/$defs/consoleScope" } } } } } }
+        },
+        "responses": {
+          "200": { "description": "Ticket", "content": { "application/json": { "schema": { "$ref": "./console-ws-ticket.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/ws": {
+      "get": {
+        "tags": ["Real-Time"],
+        "operationId": "consoleWebSocket",
+        "summary": "Upgrade to tenant-scoped WebSocket push (ticket in query)",
+        "parameters": [{ "name": "ticket", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "101": { "description": "Switching Protocols" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Short-lived access JWT (access-jwt-claims.schema.json)." },
+      "wsTicket": { "type": "apiKey", "in": "query", "name": "ticket", "description": "Single-use WebSocket ticket issued by POST /api/v1/ws/ticket (30s TTL)." }
+    },
+    "parameters": {
+      "Limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
+      "Cursor": { "name": "cursor", "in": "query", "schema": { "type": ["string", "null"] } },
+      "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "PageSize": { "name": "page_size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
+      "IncidentId": { "name": "incident_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "IdempotencyKey": { "name": "Idempotency-Key", "in": "header", "required": false, "schema": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" } },
+      "IfMatch": { "name": "If-Match", "in": "header", "required": false, "schema": { "type": "string" }, "description": "ETag-style resource version for optimistic concurrency." }
+    },
+    "headers": {
+      "XRateLimitLimit": { "schema": { "type": "integer" }, "description": "X-RateLimit-Limit" },
+      "XRateLimitRemaining": { "schema": { "type": "integer" }, "description": "X-RateLimit-Remaining" },
+      "XRateLimitReset": { "schema": { "type": "string", "format": "date-time" }, "description": "X-RateLimit-Reset" },
+      "RetryAfter": { "schema": { "type": "integer" }, "description": "Retry-After seconds" },
+      "TraceId": { "schema": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }, "description": "X-Trace-Id" }
+    },
+    "responses": {
+      "Unauthorized": { "description": "Unauthenticated or expired token", "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } } },
+      "Forbidden": { "description": "Unauthorized or cross-tenant access denied", "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } } },
+      "NotFound": { "description": "Not found (tenant-scoped)", "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } } },
+      "ValidationError": { "description": "Validation failure", "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } } },
+      "Conflict": { "description": "Optimistic-concurrency or idempotency conflict", "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } } },
+      "RateLimited": {
+        "description": "Rate limited",
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" },
+          "X-RateLimit-Limit": { "$ref": "#/components/headers/XRateLimitLimit" },
+          "X-RateLimit-Remaining": { "$ref": "#/components/headers/XRateLimitRemaining" },
+          "X-RateLimit-Reset": { "$ref": "#/components/headers/XRateLimitReset" }
+        },
+        "content": { "application/json": { "schema": { "$ref": "./error-envelope.schema.json" } } }
+      },
+      "AuthError": { "description": "Authentication/lockout error", "content": { "application/json": { "schema": { "$ref": "../iam/auth-error.schema.json" } } } }
+    },
+    "schemas": {
+      "AgentSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent_id", "tenant_id", "device_id", "state", "last_seen_at"],
+        "properties": {
+          "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "hostname": { "type": ["string", "null"] },
+          "os_type": { "$ref": "../common/definitions.schema.json#/$defs/osType" },
+          "agent_version": { "type": ["string", "null"] },
+          "state": { "$ref": "../common/definitions.schema.json#/$defs/agentState" },
+          "policy_version": { "type": ["string", "null"] },
+          "last_seen_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+        }
+      },
+      "AgentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/AgentSummary" } }
+        }
+      },
+      "DevicePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "../agent/device-profile.schema.json" } }
+        }
+      },
+      "EvidenceDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidence_id", "tenant_id", "incident_id", "gold_event_id", "event_time", "provenance", "redaction"],
+        "properties": {
+          "evidence_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+          "gold_event_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+          "event_time": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+          "source": { "type": ["string", "null"] },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ocsf_version", "raw_ref"],
+            "properties": {
+              "ocsf_version": { "type": "string" },
+              "mapping_version": { "type": ["string", "null"] },
+              "raw_ref": { "type": "string" },
+              "silver_ref": { "type": ["string", "null"] }
+            }
+          },
+          "redaction": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["applied", "strategy"],
+            "properties": {
+              "applied": { "type": "boolean" },
+              "strategy": { "$ref": "../common/definitions.schema.json#/$defs/redactionStrategy" },
+              "fields": { "type": "array", "items": { "type": "string" } },
+              "audit_ref": { "type": ["string", "null"] }
+            }
+          },
+          "payload": { "type": ["object", "null"], "description": "Redacted evidence payload (untrusted)." }
+        }
+      },
+      "EvidencePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/EvidenceDto" } }
+        }
+      },
+      "DetectionContentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "./detection-content-status.schema.json" } }
+        }
+      },
+      "TenantPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["next_cursor", "has_more", "items"],
+        "properties": {
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "../iam/tenant.schema.json" } }
+        }
+      },
+      "UserPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "../iam/user.schema.json" } }
+        }
+      },
+      "DelegationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["next_cursor", "has_more", "items"],
+        "properties": {
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "../iam/delegation-grant.schema.json" } }
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "next_cursor", "has_more", "items"],
+        "properties": {
+          "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+          "next_cursor": { "type": ["string", "null"] },
+          "has_more": { "type": "boolean" },
+          "items": { "type": "array", "items": { "$ref": "../iam/identity-audit-event.schema.json" } }
+        }
+      }
+    }
+  }
+}

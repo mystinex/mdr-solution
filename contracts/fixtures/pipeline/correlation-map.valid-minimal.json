@@ -1,0 +1,17 @@
+{
+  "correlation_map_id": "CM-CRED",
+  "version": "1.0.0",
+  "status": "active",
+  "routes": [
+    {
+      "source": {
+        "pattern_template_ids": [
+          "PT-LOGON-002"
+        ]
+      },
+      "target_correlation_template_ids": [
+        "CT-BRUTEFORCE"
+      ]
+    }
+  ]
+}

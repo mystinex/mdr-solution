@@ -1,0 +1,10 @@
+{
+  "preferences_version": "1.0.0",
+  "preferences_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "user_id": "analyst-01",
+  "channel": "teams",
+  "enabled": true,
+  "min_severity": "High",
+  "updated_at": "2026-11-26T08:00:00.000Z"
+}

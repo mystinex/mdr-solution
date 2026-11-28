@@ -1,0 +1,12 @@
+{
+  "region_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "region": "us-east-1",
+  "residency_mode": "single_region",
+  "data_layers": [
+    "gold",
+    "audit"
+  ],
+  "updated_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

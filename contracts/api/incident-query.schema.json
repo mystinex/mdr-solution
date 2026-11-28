@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/incident-query.schema.json",
+  "title": "IncidentQuery",
+  "description": "Validated console query/filter parameters for incident search and listing. Tenant-scoped (tenant_id is required and authoritative for isolation), paginated, and bounded.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.1",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.1.1 (2026-11-28): Non-breaking additive - added user (affected user/account) filter to match API-002 AC1."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["query_version", "tenant_id", "page", "page_size"],
+  "properties": {
+    "query_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "status": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/incidentStatus" }
+    },
+    "severity": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/severityName" }
+    },
+    "classification_category": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/classificationCategory" }
+    },
+    "assignee": { "type": ["string", "null"] },
+    "device_id": { "type": ["string", "null"] },
+    "user": { "type": ["string", "null"], "description": "Affected user/account filter (untrusted input)." },
+    "from": { "type": ["string", "null"], "format": "date-time" },
+    "to": { "type": ["string", "null"], "format": "date-time" },
+    "text": { "type": ["string", "null"], "description": "Free-text search over title/description (treated as untrusted input)." },
+    "page": { "type": "integer", "minimum": 1 },
+    "page_size": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "sort": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "enum": ["created_at", "updated_at", "risk_score", "severity", "last_seen"]
+        },
+        "direction": { "type": "string", "enum": ["asc", "desc"] }
+      }
+    }
+  }
+}

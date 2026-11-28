@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/detection-content-rollback-request.schema.json",
+  "title": "DetectionContentRollbackRequest",
+  "description": "Console request to roll detection content back to a prior known-good version. Uses optimistic concurrency via expected_current_version and records an audited reason.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "content_kind",
+    "content_id",
+    "scope",
+    "tenant_id",
+    "target_version",
+    "expected_current_version",
+    "reason",
+    "requested_by",
+    "requested_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "content_kind": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" },
+    "content_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "scope": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" },
+    "tenant_id": { "type": ["string", "null"] },
+    "target_version": {
+      "$ref": "../common/definitions.schema.json#/$defs/schemaVersion",
+      "description": "Prior known-good version to restore."
+    },
+    "expected_current_version": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
+    },
+    "reason": { "type": "string", "minLength": 1 },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

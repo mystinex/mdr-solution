@@ -1,0 +1,10 @@
+{
+  "bundle_version": "1.0.0",
+  "bundle_kind": "detection_content_bundle",
+  "scope": "platform",
+  "checksum": {
+    "algorithm": "sha256",
+    "value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "items": []
+}

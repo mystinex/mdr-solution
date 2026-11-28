@@ -1,0 +1,15 @@
+{
+  "attribution_version": "1.0.0",
+  "attribution_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "technique_ids": [
+    "1059"
+  ],
+  "previous_classification": "operational",
+  "new_classification": "mitre_attack",
+  "attached_by": "analyst-01",
+  "attached_at": "2026-11-26T08:00:00.000Z",
+  "rationale": "Script content confirms PowerShell execution.",
+  "audit_ref": "audit://mitre/0001"
+}

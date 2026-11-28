@@ -1,0 +1,16 @@
+{
+  "auth_error_version": "1.0.0",
+  "error_code": "ACCOUNT_LOCKED",
+  "message": "Account temporarily locked.",
+  "trace_id": "trace-0000000000000001",
+  "details": [
+    {
+      "field": "password",
+      "reason": "too many failed attempts",
+      "rejected_value_summary": null
+    }
+  ],
+  "retry_after_seconds": 300,
+  "locked_until": "2026-11-27T09:00:00.000Z",
+  "attempts_remaining": 0
+}

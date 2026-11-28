@@ -1,0 +1,13 @@
+{
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "content_kind": "pattern_template",
+  "content_id": "PT-LOGON-002",
+  "version": "1.3.0",
+  "scope": "tenant",
+  "tenant_id": "tenant-acme-001",
+  "previous_version": "1.2.0",
+  "active_version": "1.3.0",
+  "activated_at": "2026-11-26T08:00:00.000Z",
+  "audit_ref": "audit://tenant-acme-001/content/activate/0001",
+  "trace_id": "trace-0000000000000001"
+}

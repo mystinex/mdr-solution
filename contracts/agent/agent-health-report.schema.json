@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-health-report.schema.json",
+  "title": "AgentHealthReport",
+  "description": "Periodic agent health/resource report: state, resource metrics, buffer occupancy, collector status, and clock drift. Operational telemetry only (not a security audit record).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added policy_version, collection_gaps, last_successful_transmission_at, network_health and adaptive_behavior, plus collector_status[].last_processed_position to satisfy AGT-014/AGT-015 reporting.",
+    "0.1.0 (2026-11-26): Initial health/resource report contract."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_version",
+    "report_id",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "state",
+    "uptime_seconds",
+    "resource_metrics",
+    "buffer",
+    "reported_at",
+    "trace_id"
+  ],
+  "properties": {
+    "report_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "report_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "state": { "$ref": "../common/definitions.schema.json#/$defs/agentState" },
+    "uptime_seconds": { "type": "integer", "minimum": 0 },
+    "resource_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "memory_mb": { "type": "number", "minimum": 0 },
+        "disk_buffer_mb": { "type": "number", "minimum": 0 },
+        "disk_buffer_used_mb": { "type": "number", "minimum": 0 },
+        "events_per_second": { "type": "number", "minimum": 0 }
+      }
+    },
+    "buffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "queued_events": { "type": "integer", "minimum": 0 },
+        "dropped_events": { "type": "integer", "minimum": 0 },
+        "oldest_event_age_seconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "collector_status": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["channel", "status"],
+        "properties": {
+          "channel": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["running", "stopped", "error"] },
+          "last_event_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_processed_position": {
+            "type": ["string", "null"],
+            "description": "Opaque collector checkpoint (e.g. Event Log record id / ETW timestamp) for collection continuity (AGT-015 AC5)."
+          }
+        }
+      }
+    },
+    "clock_drift_ms": { "type": ["integer", "null"] },
+    "policy_version": {
+      "$ref": "../common/definitions.schema.json#/$defs/schemaVersion",
+      "description": "Currently active agent policy version."
+    },
+    "collection_gaps": {
+      "type": "array",
+      "description": "Unrecoverable collection gaps reported for continuity/audit (AGT-015 AC3).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["started_at"],
+        "properties": {
+          "started_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+          "ended_at": { "type": ["string", "null"], "format": "date-time" },
+          "reason": { "type": ["string", "null"] },
+          "channel": { "type": ["string", "null"], "description": "Affected collector channel, when scoped." }
+        }
+      }
+    },
+    "last_successful_transmission_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Last time telemetry was successfully transmitted and acknowledged."
+    },
+    "network_health": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Network connectivity/health snapshot (AGT-014 AC2).",
+      "properties": {
+        "connected": { "type": "boolean" },
+        "bandwidth_limited": { "type": ["boolean", "null"] },
+        "transmission_failures": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "adaptive_behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Current adaptive throttling state and reasons (AGT-014 AC8).",
+      "properties": {
+        "mode": { "type": "string", "enum": ["normal", "throttled", "deferred"] },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "reported_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

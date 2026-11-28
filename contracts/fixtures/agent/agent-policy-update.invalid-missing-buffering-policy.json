@@ -1,0 +1,10 @@
+{
+  "policy_version": "1.0.0",
+  "policy_id": "pol-default",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "issued_at": "2026-11-26T08:00:00.000Z",
+  "collection_policy": {},
+  "transport_policy": {},
+  "trace_id": "trace-0000000000000001"
+}

@@ -1,0 +1,44 @@
+{
+  "bundle_version": "1.0.0",
+  "bundle_kind": "detection_content_bundle",
+  "scope": "tenant",
+  "tenant_id": "tenant-acme-001",
+  "created_at": "2026-11-26T08:00:00.000Z",
+  "created_by": "detection.admin",
+  "checksum": {
+    "algorithm": "sha512",
+    "value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "items": [
+    {
+      "content_kind": "event_template",
+      "content_id": "ET-WIN-4624",
+      "version": "1.0.0",
+      "status": "active",
+      "body": {
+        "event_template_id": "ET-WIN-4624",
+        "version": "1.0.0",
+        "status": "active",
+        "description": "Windows logon",
+        "mapping_status": "mapped",
+        "mapped_match": { "class_uids": [3002] }
+      }
+    },
+    {
+      "content_kind": "pattern_template",
+      "content_id": "PT-WIN-4624-001",
+      "version": "1.0.0",
+      "status": "testing",
+      "body": {
+        "pattern_template_id": "PT-WIN-4624-001",
+        "version": "1.0.0",
+        "status": "testing",
+        "event_template_id": "ET-WIN-4624",
+        "emit_direct_detection": true,
+        "emit_correlation_signal": false,
+        "severity_id": 3,
+        "predicate": { "field": "ocsf_event.status_id", "operator": "equals", "value": 1 }
+      }
+    }
+  ]
+}

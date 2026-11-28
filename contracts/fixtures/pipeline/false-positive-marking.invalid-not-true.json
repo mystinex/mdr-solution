@@ -1,0 +1,14 @@
+{
+  "marking_version": "1.0.0",
+  "marking_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "finding_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3303"
+  ],
+  "is_false_positive": false,
+  "marked_by": "analyst-01",
+  "marked_at": "2026-11-26T08:00:00.000Z",
+  "reason": "Known admin activity",
+  "audit_ref": "audit://fp/0001"
+}

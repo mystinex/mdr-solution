@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/data-classification.schema.json",
+  "title": "DataClassification",
+  "description": "Data classification and sensitivity-tag definition applied to a data layer or resource type (DAT-001). Drives retention, redaction and access decisions.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classification_version", "classification_id", "data_layer", "classification", "sensitivity_tags", "pii", "created_at", "trace_id"],
+  "properties": {
+    "classification_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "classification_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "type": ["string", "null"], "description": "Null for platform-wide default classification." },
+    "data_layer": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" },
+    "resource_type": { "type": ["string", "null"] },
+    "classification": { "$ref": "../common/definitions.schema.json#/$defs/dataClassification" },
+    "sensitivity_tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "pii": { "type": "boolean" },
+    "retention_class": { "type": ["string", "null"] },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

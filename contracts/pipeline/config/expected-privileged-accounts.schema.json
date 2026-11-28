@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/config/expected-privileged-accounts.schema.json",
+  "title": "ExpectedPrivilegedAccountsConfig",
+  "description": "Accounts expected to receive special privileges (DET-S-010).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.1.0",
+  "allOf": [
+    { "$ref": "detection-content-config.schema.json" },
+    {
+      "properties": {
+        "config_type": { "const": "expected_privileged_accounts" },
+        "payload": { "$ref": "#/$defs/ExpectedPrivilegedAccountsPayload" }
+      }
+    }
+  ],
+  "$defs": {
+    "ExpectedPrivilegedAccountsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accounts"],
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AccountMatcher" }
+        },
+        "treat_unknown_as_unexpected": { "type": "boolean", "default": true }
+      }
+    },
+    "AccountMatcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_type", "value"],
+      "properties": {
+        "match_type": { "type": "string", "enum": ["sid", "name", "upn"] },
+        "value": { "type": "string", "minLength": 1 },
+        "domain": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

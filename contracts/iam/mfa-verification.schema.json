@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/mfa-verification.schema.json",
+  "title": "MfaVerification",
+  "description": "MFA verification request/result for login or step-up. Codes are never logged; failures count toward lockout thresholds (IAM-003).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verification_version", "tenant_id", "user_id", "challenge_id", "method", "code", "verified", "trace_id"],
+  "properties": {
+    "verification_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "user_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "challenge_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "method": { "$ref": "../common/definitions.schema.json#/$defs/mfaMethod" },
+    "code": { "type": "string", "pattern": "^[0-9A-Za-z-]{6,20}$", "description": "TOTP code or recovery code; never logged." },
+    "verified": { "type": "boolean" },
+    "verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "failure_reason": { "type": ["string", "null"] },
+    "attempts_remaining": { "type": ["integer", "null"], "minimum": 0 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

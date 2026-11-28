@@ -1,0 +1,24 @@
+{
+  "dedup_version": "1.0.0",
+  "dedup_key": "h:ab12cd34",
+  "tenant_id": "tenant-acme-001",
+  "count": 7,
+  "window_seconds": 300,
+  "first_seen": "2026-11-25T12:34:56.789Z",
+  "last_seen": "2026-11-25T12:34:56.789Z",
+  "expires_at": "2026-11-26T08:00:00.000Z",
+  "config_version": "1.0.0",
+  "threat_key": "failed_logon_spray",
+  "classification_category": "mitre_attack",
+  "device_id": "win-endpoint-0001",
+  "finding_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3303"
+  ],
+  "event_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3302"
+  ],
+  "notes": {
+    "dedup_strategy": "threat_key+device"
+  }
+}

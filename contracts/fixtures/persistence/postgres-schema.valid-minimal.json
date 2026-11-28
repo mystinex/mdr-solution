@@ -1,0 +1,37 @@
+{
+  "contract_version": "1.0.0",
+  "engine": "postgresql",
+  "engine_version": "16",
+  "schema_name": "mdr",
+  "phase": "phase_1_mvp",
+  "timezone_policy": "UTC",
+  "migration_policy": "forward_only",
+  "tenant_key_column": "tenant_id",
+  "tables": [
+    {
+      "name": "gold_events",
+      "purpose": "Immutable Gold OCSF event of record; ocsf_event JSONB is never mutated, downstream output stays in pipeline_context.",
+      "data_class": "gold",
+      "tenant_scoped": true,
+      "immutable": true,
+      "append_only": true,
+      "retention_days_default": 30,
+      "phase": "phase_1_mvp",
+      "primary_key": ["tenant_id", "gold_event_id"],
+      "columns": [
+        { "name": "tenant_id", "type": "varchar", "type_args": "(64)", "nullable": false, "description": "Leading tenant isolation key." },
+        { "name": "gold_event_id", "type": "uuid", "nullable": false, "description": "Server-generated Gold event identifier." },
+        { "name": "event_id", "type": "uuid", "nullable": false, "description": "Source Silver event_id for idempotency." },
+        { "name": "event_time", "type": "timestamptz", "nullable": false, "description": "Endpoint event time (UTC)." },
+        { "name": "ocsf_event", "type": "jsonb", "nullable": false, "description": "Immutable normalized OCSF event." },
+        { "name": "pipeline_context", "type": "jsonb", "nullable": false, "default": "{}", "description": "Downstream detection/scoring context; never inside ocsf_event." },
+        { "name": "created_at", "type": "timestamptz", "nullable": false, "description": "Row creation time (UTC)." }
+      ],
+      "indexes": [
+        { "name": "gold_events_tenant_event_time_idx", "columns": ["tenant_id", "event_time"], "method": "btree" },
+        { "name": "gold_events_tenant_event_id_uidx", "columns": ["tenant_id", "event_id"], "unique": true }
+      ],
+      "partitioning": { "strategy": "range", "partition_key": "event_time", "granularity": "monthly", "retention_drop": true }
+    }
+  ]
+}

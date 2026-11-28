@@ -1,0 +1,25 @@
+{
+  "all": [
+    {
+      "field": "ocsf_event.device.uid",
+      "operator": "equals",
+      "value": "win-endpoint-0001"
+    },
+    {
+      "any": [
+        {
+          "field": "ocsf_event.severity_id",
+          "operator": "gte",
+          "value": 3
+        },
+        {
+          "not": {
+            "field": "ocsf_event.status_id",
+            "operator": "equals",
+            "value": 1
+          }
+        }
+      ]
+    }
+  ]
+}

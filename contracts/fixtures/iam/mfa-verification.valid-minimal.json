@@ -1,0 +1,10 @@
+{
+  "verification_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "user_id": "00000002-1111-4111-8111-111111111111",
+  "challenge_id": "00000009-1111-4111-8111-111111111111",
+  "method": "totp",
+  "code": "123456",
+  "verified": false,
+  "trace_id": "trace-0000000000000001"
+}

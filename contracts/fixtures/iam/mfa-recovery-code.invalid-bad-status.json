@@ -1,0 +1,10 @@
+{
+  "recovery_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "user_id": "00000002-1111-4111-8111-111111111111",
+  "code_id": "00000010-1111-4111-8111-111111111111",
+  "code_hash": "hash-recovery-0001",
+  "status": "expired",
+  "issued_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

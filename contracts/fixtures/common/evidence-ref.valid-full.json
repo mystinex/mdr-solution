@@ -1,0 +1,9 @@
+{
+  "gold_event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "raw_ref": "bronze://tenant-acme-001/4624/0001",
+  "silver_ref": "silver://tenant-acme-001/agent-win-0001/0001",
+  "matched_attributes": [
+    "ocsf_event.device.uid",
+    "ocsf_event.activity_id"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "transition_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "transition_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "config_id": "cfg-risk-default",
+  "from_version": null,
+  "to_version": "1.0.0",
+  "status": "approved",
+  "requested_by": "analyst-admin-01",
+  "requested_at": "2026-11-26T08:00:00.000Z",
+  "audit_ref": "audit://tenant-acme-001/risk-config/0001",
+  "trace_id": "trace-0000000000000001"
+}

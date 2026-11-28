@@ -1,0 +1,18 @@
+{
+  "quarantine_version": "1.0.0",
+  "quarantine_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "source_stage": "normalization",
+  "failure_category": "unmapped_missing_reason",
+  "error_code": "UNMAPPED_NO_REASON",
+  "error_message": "mapping_status=unmapped without unmapped_reason",
+  "original_ref": {
+    "silver_ref": "silver://tenant-acme-001/agent-win-0001/evt-0001"
+  },
+  "replay_status": "pending",
+  "replay_attempts": 0,
+  "retention_until": "2027-02-25T12:35:01.234Z",
+  "created_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+}

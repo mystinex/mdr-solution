@@ -1,0 +1,15 @@
+{
+  "hold_version": "1.0.0",
+  "hold_id": "00000020-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "scope": {
+    "data_layers": [
+      "gold"
+    ]
+  },
+  "reason": "Litigation hold",
+  "status": "pending",
+  "requested_by": "00000002-1111-4111-8111-111111111111",
+  "requested_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

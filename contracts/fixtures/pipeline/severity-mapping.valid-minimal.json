@@ -1,0 +1,18 @@
+{
+  "mapping_version": "1.0.0",
+  "mapping_id": "sm-default",
+  "tenant_id": null,
+  "ranges": [
+    {
+      "severity": "Low",
+      "min_score": 0,
+      "max_score": 59
+    },
+    {
+      "severity": "High",
+      "min_score": 60,
+      "max_score": 100
+    }
+  ],
+  "default_incident_severity": "Medium"
+}

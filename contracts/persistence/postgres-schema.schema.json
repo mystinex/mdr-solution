@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/persistence/postgres-schema.schema.json",
+  "title": "PostgresSchemaContract",
+  "description": "Phase 1 (Windows MVP) logical DDL contract for the PostgreSQL system of record. Describes every durable table, its tenant-scoped primary key, typed indexed columns, JSONB payload columns, immutability/append-only rules, time-range partitioning and retention class. @backend-engineer implements this contract as versioned forward-only migrations in db/migrations/; physical DDL must not drift from this manifest. Gold OCSF payloads stay immutable in ocsf_event JSONB; downstream detection/scoring output stays inside pipeline_context.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.1",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.1.1 (2026-11-28): Additive - populated the Phase 1 instance postgres-schema.manifest.json (45 tenant-scoped tables, 3 time-partitioned) and its forward-only physical projection db/migrations/0001_init.sql. No schema-shape change.",
+    "0.1.0 (2026-11-27): New - initial Phase 1 PostgreSQL DDL contract covering Gold events, DetectionFinding, incidents, immutable audit (hash chain), retention/legal hold/archive, notifications, RAG embeddings, IAM and agent registry tables."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "engine", "schema_name", "phase", "timezone_policy", "migration_policy", "tables"],
+  "properties": {
+    "contract_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "engine": { "type": "string", "const": "postgresql" },
+    "engine_version": {
+      "type": "string",
+      "pattern": "^1[4-9](\\.[0-9]+)?$",
+      "default": "16",
+      "description": "Minimum supported PostgreSQL major version (Phase 1 MVP baseline: 16)."
+    },
+    "schema_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+      "description": "PostgreSQL schema namespace for all contract tables."
+    },
+    "phase": { "$ref": "#/$defs/phase" },
+    "timezone_policy": { "type": "string", "const": "UTC", "description": "All TIMESTAMPTZ values are stored and compared in UTC." },
+    "migration_policy": {
+      "type": "string",
+      "const": "forward_only",
+      "description": "Versioned forward-only migrations (ADR-0009); no auto-create DDL in production startup."
+    },
+    "tenant_key_column": {
+      "type": "string",
+      "const": "tenant_id",
+      "description": "Mandatory leading scope column for every tenant-scoped table (ADR-0011)."
+    },
+    "tables": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/table" } },
+    "extensibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os_type_column": { "type": "string", "description": "OS discriminator column carried on event tables for Phase 2+ (linux/macos)." },
+        "notes": { "type": "string" }
+      },
+      "description": "Phase 2+ extension seams preserved by the Phase 1 physical model."
+    }
+  },
+  "$defs": {
+    "phase": {
+      "type": "string",
+      "enum": ["phase_1_mvp", "phase_2_plus"],
+      "description": "Delivery phase gate. Phase 1 contract tables only unless explicitly approved."
+    },
+    "dataClass": {
+      "type": "string",
+      "enum": ["bronze", "silver", "gold", "detection", "incident", "audit", "operational", "notification", "config", "iam", "rag", "ephemeral"],
+      "description": "Retention/data class used by the retention enforcer (DAT-002). Mirrors the lifecycle data-class table."
+    },
+    "sqlType": {
+      "type": "string",
+      "enum": ["uuid", "text", "varchar", "char", "smallint", "integer", "bigint", "boolean", "timestamptz", "date", "jsonb", "bytea", "numeric", "inet", "cidr", "vector"],
+      "description": "Approved PostgreSQL column base types. Use type_args for length/precision, e.g. varchar(64), numeric(5,2), vector(1536)."
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "nullable", "description"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+        "type": { "$ref": "#/$defs/sqlType" },
+        "type_args": { "type": "string", "pattern": "^\\([0-9]+(,[0-9]+)?\\)$" },
+        "nullable": { "type": "boolean" },
+        "default": { "type": ["string", "number", "boolean", "null"] },
+        "description": { "type": "string", "minLength": 1 },
+        "ocsf_path": {
+          "type": "string",
+          "description": "Optional path into the immutable ocsf_event payload this typed column mirrors for indexing (e.g. device.uid)."
+        },
+        "pii": { "type": "boolean", "default": false, "description": "Marks a column subject to redaction/access restrictions (ADR-0021)." }
+      }
+    },
+    "index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "columns"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+        "columns": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } },
+        "unique": { "type": "boolean", "default": false },
+        "method": { "type": "string", "enum": ["btree", "gin", "gist", "brin", "hash", "hnsw", "ivfflat"], "default": "btree" },
+        "where": { "type": ["string", "null"], "description": "Optional partial-index predicate." },
+        "include": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } },
+        "description": { "type": "string" }
+      }
+    },
+    "uniqueConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "columns"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+        "columns": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } }
+      }
+    },
+    "foreignKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "references_table", "references_columns"],
+      "properties": {
+        "columns": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } },
+        "references_table": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "references_columns": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } },
+        "on_delete": { "type": "string", "enum": ["restrict", "cascade", "set_null", "no_action"], "default": "restrict" }
+      }
+    },
+    "partitioning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "partition_key", "granularity"],
+      "properties": {
+        "strategy": { "type": "string", "enum": ["range", "list", "hash"] },
+        "partition_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "granularity": { "type": "string", "enum": ["daily", "monthly", "yearly"] },
+        "retention_drop": {
+          "type": "boolean",
+          "default": true,
+          "description": "Retention removes whole partitions after archive/legal-hold checks instead of row-by-row deletes."
+        },
+        "notes": { "type": "string" }
+      },
+      "description": "Native declarative time-range partitioning for efficient retention (DAT-002, ADR-0023)."
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "purpose", "data_class", "tenant_scoped", "columns", "primary_key", "immutable", "phase"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 63 },
+        "purpose": { "type": "string", "minLength": 1 },
+        "data_class": { "$ref": "#/$defs/dataClass" },
+        "tenant_scoped": {
+          "type": "boolean",
+          "description": "When true, tenant_id NOT NULL is mandatory and must lead the primary key and every composite index."
+        },
+        "columns": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/column" } },
+        "primary_key": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } },
+        "indexes": { "type": "array", "items": { "$ref": "#/$defs/index" } },
+        "unique_constraints": { "type": "array", "items": { "$ref": "#/$defs/uniqueConstraint" } },
+        "foreign_keys": { "type": "array", "items": { "$ref": "#/$defs/foreignKey" } },
+        "partitioning": { "$ref": "#/$defs/partitioning" },
+        "immutable": {
+          "type": "boolean",
+          "description": "Immutable rows are never UPDATEd or DELETEd by application code (ADR-0009). Enforced with DB triggers/privileges in migrations."
+        },
+        "append_only": {
+          "type": "boolean",
+          "default": false,
+          "description": "Append-only tables additionally reject UPDATE/DELETE and, for audit, maintain a hash chain."
+        },
+        "row_level_security": {
+          "type": "boolean",
+          "default": false,
+          "description": "Optional defense-in-depth RLS policy keyed on tenant_id (ADR-0011)."
+        },
+        "retention_days_default": { "type": ["integer", "null"], "minimum": 0 },
+        "phase": { "$ref": "#/$defs/phase" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "tenant_scoped": { "const": true } }, "required": ["tenant_scoped"] },
+          "then": {
+            "properties": {
+              "primary_key": {
+                "prefixItems": [{ "const": "tenant_id" }],
+                "description": "tenant_id must be the leading primary-key column."
+              },
+              "columns": {
+                "contains": {
+                  "type": "object",
+                  "properties": { "name": { "const": "tenant_id" } },
+                  "required": ["name"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "immutable": { "const": true } }, "required": ["immutable"] },
+          "then": {
+            "properties": {
+              "columns": {
+                "contains": {
+                  "type": "object",
+                  "properties": { "name": { "const": "created_at" } },
+                  "required": ["name"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "append_only": { "const": true } }, "required": ["append_only"] },
+          "then": { "properties": { "immutable": { "const": true } } }
+        }
+      ]
+    }
+  }
+}

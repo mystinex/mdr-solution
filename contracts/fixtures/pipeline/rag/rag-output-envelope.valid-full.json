@@ -1,0 +1,64 @@
+{
+  "output_version": "1.0.0",
+  "enrichment_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "status": "completed",
+  "confirmed_observations": [
+    {
+      "statement": "5 failed logons followed by a success.",
+      "citation_ids": [
+        "attack-T1110#1"
+      ]
+    }
+  ],
+  "evidence_supported_interpretations": [
+    {
+      "statement": "Pattern is consistent with brute force.",
+      "citation_ids": [
+        "attack-T1110#1"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "statement": "Credential stuffing may have succeeded.",
+      "rationale": "Single success after failures; no MFA evidence.",
+      "citation_ids": []
+    }
+  ],
+  "missing_evidence": [
+    {
+      "description": "MFA outcome logs",
+      "suggested_collection": "Security 4624 with MFA context"
+    }
+  ],
+  "citations": [
+    {
+      "technique_id": "T1110",
+      "document_id": "attack-T1110",
+      "chunk_id": "attack-T1110#1",
+      "citation_uri": "https://attack.mitre.org/techniques/T1110/",
+      "kb_version": "1.0.0"
+    }
+  ],
+  "kb_version": "1.0.0",
+  "generated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "classification_category": "mitre_attack",
+  "techniques": [
+    {
+      "technique_id": "T1110",
+      "status": "evidence_supported",
+      "mapping_confidence": 0.6
+    }
+  ],
+  "model_metadata": {
+    "provider": "openai",
+    "model_id": "gpt-4o-mini",
+    "model_version": "2026-01"
+  },
+  "grounding_policy_version": "1.0.0",
+  "fallback_used": false,
+  "latency_ms": 1400
+}

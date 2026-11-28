@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/quarantine-record.schema.json",
+  "title": "QuarantineRecord",
+  "description": "Durable quarantine record for items that failed normalization or detection. Preserves references to the original payload for traceability and bounded-retention replay. Tenant-isolated.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "quarantine_version",
+    "quarantine_id",
+    "tenant_id",
+    "source_stage",
+    "failure_category",
+    "error_code",
+    "error_message",
+    "original_ref",
+    "replay_status",
+    "replay_attempts",
+    "retention_until",
+    "created_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "quarantine_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "quarantine_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "source_stage": { "$ref": "../common/definitions.schema.json#/$defs/sourceStage" },
+    "failure_category": { "$ref": "../common/definitions.schema.json#/$defs/failureCategory" },
+    "error_code": { "type": "string", "minLength": 1 },
+    "error_message": { "type": "string" },
+    "original_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "At least one reference to the original item must be present.",
+      "properties": {
+        "silver_ref": { "type": ["string", "null"] },
+        "raw_ref": { "type": ["string", "null"] },
+        "gold_event_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+        "event_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+        "source_event_id": { "type": ["integer", "null"] }
+      }
+    },
+    "replay_status": { "$ref": "../common/definitions.schema.json#/$defs/replayStatus" },
+    "replay_attempts": { "type": "integer", "minimum": 0 },
+    "last_replay_at": { "type": ["string", "null"], "format": "date-time" },
+    "retention_until": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "UTC expiry; after this time the record may be purged per retention policy."
+    },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "audit_ref": { "type": ["string", "null"] },
+    "details": { "type": "object", "additionalProperties": true }
+  }
+}

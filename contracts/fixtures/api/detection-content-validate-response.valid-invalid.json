@@ -1,0 +1,18 @@
+{
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "content_kind": "pattern_template",
+  "content_id": "PT-LOGON-002",
+  "version": "1.3.0",
+  "result": "invalid",
+  "errors": [
+    {
+      "field": "severity_id",
+      "reason": "value not in enum",
+      "rejected_value_summary": "42"
+    }
+  ],
+  "warnings": [],
+  "normalized_summary": {},
+  "validated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

@@ -1,0 +1,21 @@
+{
+  "frame_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "seq": 13,
+  "sent_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-frame-3f2504e0-4f89-41d3-9a0c-0305e82c3307",
+  "frame_type": "command",
+  "payload": {
+    "command_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3307",
+    "command_type": "collect_now",
+    "arguments": {
+      "channel": "Security",
+      "since_minutes": 15
+    },
+    "expires_at": "2026-11-27T08:05:00.000Z",
+    "idempotency_key": "idem-cmd-3f2504e0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "matrix_version": "1.0.0",
+  "matrix_id": "matrix-default",
+  "roles": [
+    {
+      "role": "superuser",
+      "scope": "platform",
+      "permissions": [
+        "all:all"
+      ]
+    }
+  ],
+  "updated_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

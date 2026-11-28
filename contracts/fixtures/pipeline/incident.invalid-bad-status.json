@@ -1,0 +1,29 @@
+{
+  "incident_version": "1.0.0",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "status": "pending",
+  "title": "Brute force leading to successful logon",
+  "description": null,
+  "severity": "High",
+  "severity_id": 4,
+  "risk_score": 82.5,
+  "origin_type": "correlated_sequence",
+  "classification_category": "mitre_attack",
+  "classification_reason": "T1110 corroborated by evidence.",
+  "finding_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3303"
+  ],
+  "finding_count": 1,
+  "primary_device_id": "win-endpoint-0001",
+  "agent_ids": [
+    "agent-win-0001"
+  ],
+  "assignee": null,
+  "first_seen": "2026-11-25T12:34:56.789Z",
+  "last_seen": "2026-11-25T12:34:57.100Z",
+  "created_at": "2026-11-26T08:00:00.000Z",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-incident-3f2504e0-4f89-41d3-9a0c-0305e82c3304"
+}

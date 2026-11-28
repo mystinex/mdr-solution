@@ -1,0 +1,19 @@
+{
+  "audit_version": "1.0.0",
+  "event_id": "00000014-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "action": "login",
+  "actor": {
+    "principal_type": "user",
+    "principal_id": "00000002-1111-4111-8111-111111111111"
+  },
+  "target": {
+    "target_type": "session"
+  },
+  "outcome": "success",
+  "occurred_at": "2026-11-27T08:00:00.000Z",
+  "prev_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "record_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "hash_algorithm": "sha256",
+  "trace_id": "trace-0000000000000001"
+}

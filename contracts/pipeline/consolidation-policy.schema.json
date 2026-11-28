@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/consolidation-policy.schema.json",
+  "title": "ConsolidationPolicy",
+  "description": "Tenant-scoped, versioned policy governing how DetectionFindings are consolidated into incidents (grouping keys, window, merge strategy, severity escalation).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_version",
+    "policy_id",
+    "tenant_id",
+    "grouping_keys",
+    "time_window_seconds",
+    "merge_strategy",
+    "severity_escalation"
+  ],
+  "properties": {
+    "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "policy_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "type": ["string", "null"] },
+    "grouping_keys": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["tenant_id", "device_id", "agent_id", "threat_key", "classification_category", "account", "time_bucket"]
+      }
+    },
+    "time_window_seconds": { "type": "integer", "minimum": 1 },
+    "merge_strategy": {
+      "type": "string",
+      "enum": ["merge_by_threat_key", "merge_by_device", "single_finding"]
+    },
+    "severity_escalation": {
+      "type": "string",
+      "enum": ["max", "first", "weighted"]
+    },
+    "max_findings_per_incident": { "type": ["integer", "null"], "minimum": 1 },
+    "auto_create": { "type": "boolean", "default": true },
+    "description": { "type": "string" },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

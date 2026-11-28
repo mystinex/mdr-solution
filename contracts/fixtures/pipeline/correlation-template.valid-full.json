@@ -1,0 +1,44 @@
+{
+  "correlation_template_id": "CT-PASSWORDSPRAY",
+  "version": "1.1.0",
+  "status": "testing",
+  "description": "Password spray then success sequence.",
+  "mode": "sequence",
+  "group_by_keys": [
+    "tenant_id",
+    "account",
+    "source"
+  ],
+  "window_seconds": 600,
+  "completion_policy": "window_close",
+  "required_patterns": [
+    {
+      "pattern_template_id": "PT-LOGON-002",
+      "min_count": 3,
+      "max_count": 20,
+      "position": 1
+    },
+    {
+      "pattern_template_id": "PT-LOGON-001",
+      "min_count": 1,
+      "position": 2
+    }
+  ],
+  "ordering": "strict",
+  "allow_cross_device": false,
+  "dedup": {
+    "enabled": true,
+    "key": [
+      "tenant_id",
+      "account",
+      "source"
+    ]
+  },
+  "clock_drift_tolerance_seconds": 30,
+  "severity_id": 5,
+  "detection_confidence": 0.9,
+  "threshold": {
+    "min_events": 4,
+    "max_events": 50
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "ack_version": "1.0.0",
+  "ack_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "acked_message_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3306",
+  "acked_idempotency_key": "idem-batch",
+  "status": "rejected",
+  "batch_size": 3,
+  "accepted_items": [
+    {
+      "item_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+      "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+    }
+  ],
+  "rejected_items": [
+    {
+      "item_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3302",
+      "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3302",
+      "failure_class": "schema_validation",
+      "reason": "source_provenance.source_event_id missing",
+      "dlq_ref": "mdr.dlq/2026-11-27/3f2504e0"
+    }
+  ],
+  "retryable_items": [
+    {
+      "item_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+      "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+      "failure_class": "downstream_unavailable",
+      "reason": "normalization store temporarily unavailable",
+      "retry_after_seconds": 30
+    }
+  ],
+  "reason": "partial batch failure",
+  "retry_after_seconds": 30,
+  "acked_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

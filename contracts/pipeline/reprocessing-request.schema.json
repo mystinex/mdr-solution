@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/reprocessing-request.schema.json",
+  "title": "ReprocessingRequest",
+  "description": "Admin-triggered, tenant- and time/event-scoped request to re-normalize or re-evaluate archived events under a newer OCSF/mapping or detection version. Always audited.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "request_version",
+    "tenant_id",
+    "source_stage",
+    "scope",
+    "target_ocsf_version",
+    "requested_by",
+    "requested_at",
+    "reason",
+    "status",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "request_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "source_stage": { "$ref": "../common/definitions.schema.json#/$defs/sourceStage" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Bounded selection of items to reprocess. Time range or explicit event ids is required.",
+      "properties": {
+        "time_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+            "to": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+          }
+        },
+        "event_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "../common/definitions.schema.json#/$defs/uuid" }
+        },
+        "mapping_version": { "type": ["string", "null"] }
+      },
+      "anyOf": [
+        { "required": ["time_range"] },
+        { "required": ["event_ids"] }
+      ]
+    },
+    "target_ocsf_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Target OCSF version for re-normalization."
+    },
+    "target_mapping_version": { "type": ["string", "null"] },
+    "requested_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "requested_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "reason": { "type": "string", "minLength": 1 },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/reprocessingStatus" },
+    "dry_run": { "type": "boolean", "default": false },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "rate_limit_version": "1.0.0",
+  "scope": "global",
+  "limit": 600,
+  "remaining": 599,
+  "reset_at": "2026-11-27T09:00:00.000Z"
+}

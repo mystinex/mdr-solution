@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/channel-configuration.schema.json",
+  "title": "NotificationChannelConfiguration",
+  "description": "Tenant-scoped notification channel configuration. Secrets (webhook URLs/tokens) are referenced via secret_ref and never stored inline. MVP supports Teams only.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "channel_config_version",
+    "channel_config_id",
+    "tenant_id",
+    "channel",
+    "enabled",
+    "destination",
+    "updated_at"
+  ],
+  "properties": {
+    "channel_config_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "channel_config_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
+    "enabled": { "type": "boolean" },
+    "destination": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Logical destination name (never the raw secret)."
+    },
+    "secret_ref": {
+      "type": ["string", "null"],
+      "description": "Reference to a secret manager entry; never the secret value."
+    },
+    "retry_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1 },
+        "backoff_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "volume_throttle_ref": { "type": ["string", "null"] },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

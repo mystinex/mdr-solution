@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/notification-catchup.schema.json",
+  "title": "NotificationCatchup",
+  "description": "WebSocket catch-up request to replay incident notification frames the client may have missed, scoped by tenant and monotonic seq range. Tenant isolation is enforced server-side.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["catchup_version", "tenant_id", "since_seq", "limit"],
+  "properties": {
+    "catchup_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "since_seq": { "type": "integer", "minimum": 0 },
+    "until_seq": { "type": ["integer", "null"], "minimum": 0 },
+    "stream": { "type": "string", "const": "incident_notification" },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 500 }
+  }
+}

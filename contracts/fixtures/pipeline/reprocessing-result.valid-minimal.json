@@ -1,0 +1,14 @@
+{
+  "result_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "result_version": "1.0.0",
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "status": "completed",
+  "counts": {
+    "processed": 0,
+    "skipped": 0,
+    "failed": 0
+  },
+  "completed_at": "2026-11-26T08:00:00.000Z",
+  "audit_ref": "audit://tenant-acme-001/reproc/0001"
+}

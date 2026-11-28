@@ -1,0 +1,32 @@
+{
+  "correlation_map_id": "CM-CRED",
+  "version": "1.2.0",
+  "status": "testing",
+  "description": "Route credential signals to brute-force correlation.",
+  "routes": [
+    {
+      "source": {
+        "pattern_template_ids": [
+          "PT-LOGON-002"
+        ],
+        "signal_filter": {
+          "severity_ids": [
+            3,
+            4
+          ],
+          "signal_types": [
+            "failed_logon"
+          ],
+          "scenario_ids": [
+            "DET-S-047"
+          ]
+        }
+      },
+      "match": "all",
+      "target_correlation_template_ids": [
+        "CT-BRUTEFORCE",
+        "CT-PASSWORDSPRAY"
+      ]
+    }
+  ]
+}

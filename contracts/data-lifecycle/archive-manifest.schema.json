@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/archive-manifest.schema.json",
+  "title": "ArchiveManifest",
+  "description": "Archive manifest with checksum for a tenant/layer/period, supporting restore verification (DAT-005). Immutable once completed; archive_ref points to the durable archive location.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_version", "manifest_id", "tenant_id", "data_layer", "archive_status", "archive_ref", "period_start", "period_end", "record_count", "byte_size", "checksum", "created_at", "trace_id"],
+  "properties": {
+    "manifest_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "manifest_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "data_layer": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" },
+    "archive_status": { "$ref": "../common/definitions.schema.json#/$defs/archiveStatus" },
+    "archive_ref": { "type": "string", "minLength": 1, "description": "Durable archive location reference (filesystem/blob)." },
+    "period_start": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "period_end": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "record_count": { "type": "integer", "minimum": 0 },
+    "byte_size": { "type": "integer", "minimum": 0 },
+    "checksum": { "$ref": "../common/definitions.schema.json#/$defs/checksum" },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "restored_at": { "type": ["string", "null"], "format": "date-time" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

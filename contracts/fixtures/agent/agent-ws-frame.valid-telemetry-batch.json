@@ -1,0 +1,37 @@
+{
+  "frame_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "seq": 10,
+  "sent_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "frame_type": "telemetry_batch",
+  "payload": {
+    "batch_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3306",
+    "events": [
+      {
+        "silver_version": "1.0.0",
+        "tenant_id": "tenant-acme-001",
+        "agent_id": "agent-win-0001",
+        "device_id": "win-endpoint-0001",
+        "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "event_time": "2026-11-25T12:34:56.789Z",
+        "collection_time": "2026-11-25T12:34:57.100Z",
+        "priority": "P1",
+        "trace_id": "trace-0000000000000001",
+        "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+        "source_provenance": {
+          "os_type": "windows",
+          "collector_channel": "Security",
+          "provider": "Microsoft-Windows-Security-Auditing",
+          "source_event_id": 4624
+        },
+        "payload": {
+          "EventID": 4624,
+          "TargetUserName": "alice"
+        }
+      }
+    ]
+  }
+}

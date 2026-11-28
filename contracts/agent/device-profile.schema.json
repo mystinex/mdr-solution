@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/device-profile.schema.json",
+  "title": "DeviceProfile",
+  "description": "Endpoint device profile snapshot or delta update reported by the agent. Used for enrichment context and inventory; OS-agnostic fields preserve Phase 2+ (linux/macos) extensibility.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added mac_addresses, hardware (processor/memory/storage), observed_at, instance_id and machine_guid to satisfy AGT-003 device-profile and AGT-015 continuity requirements; all fields optional per AGT-003 AC7."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_version",
+    "device_id",
+    "tenant_id",
+    "agent_id",
+    "hostname",
+    "os",
+    "update_mode",
+    "updated_at"
+  ],
+  "properties": {
+    "profile_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "hostname": { "type": "string", "minLength": 1 },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "version"],
+      "properties": {
+        "type": { "$ref": "../common/definitions.schema.json#/$defs/osType" },
+        "name": { "type": ["string", "null"] },
+        "version": { "type": "string", "minLength": 1 },
+        "architecture": { "type": ["string", "null"] }
+      }
+    },
+    "ip_addresses": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "mac_addresses": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Network interface MAC addresses (AGT-003 AC1); optional when unavailable."
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Available hardware details (AGT-003 AC2); missing attributes do not block registration (AGT-003 AC7).",
+      "properties": {
+        "processor": { "type": ["string", "null"] },
+        "processor_cores": { "type": ["integer", "null"], "minimum": 1 },
+        "memory_mb": { "type": ["number", "null"], "minimum": 0 },
+        "storage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["device", "total_mb"],
+            "properties": {
+              "device": { "type": "string", "minLength": 1 },
+              "type": { "type": ["string", "null"] },
+              "total_mb": { "type": "number", "minimum": 0 },
+              "free_mb": { "type": ["number", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "instance_id": {
+      "type": ["string", "null"],
+      "description": "Stable local agent instance GUID, consistent across restarts (AGT-003 AC3)."
+    },
+    "machine_guid": {
+      "type": ["string", "null"],
+      "description": "OS machine GUID used for stable device identity and re-registration reconciliation."
+    },
+    "domain": { "type": ["string", "null"] },
+    "machine_sid": { "type": ["string", "null"] },
+    "update_mode": { "type": "string", "enum": ["snapshot", "delta"] },
+    "changed_fields": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Present when update_mode=delta; lists changed profile fields."
+    },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "observed_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Time the profile attributes were observed on the endpoint (distinct from updated_at)."
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "update_mode": { "const": "delta" } }, "required": ["update_mode"] },
+      "then": { "required": ["changed_fields"] }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-resource-metrics.schema.json",
+  "title": "AgentResourceMetricsReport",
+  "description": "Standalone periodic endpoint resource-utilization report: CPU, memory and disk samples with collection interval, observed time and per-metric availability markers. Operational telemetry only (not a security audit record); metric failures are isolated from security event collection.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added battery_percent sample metric (AGT-014 AC1, where applicable)."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metrics_version",
+    "report_id",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "collection_interval_seconds",
+    "observed_at",
+    "samples",
+    "trace_id"
+  ],
+  "properties": {
+    "metrics_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "report_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "collection_interval_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Policy-configured collection interval; falls back to the agent default when unset."
+    },
+    "observed_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["metric", "availability", "sample_time"],
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "cpu_percent",
+              "memory_used_mb",
+              "disk_used_percent",
+              "disk_free_mb",
+              "buffer_disk_used_mb",
+              "battery_percent",
+              "events_per_second"
+            ]
+          },
+          "value": { "type": ["number", "null"], "minimum": 0 },
+          "unit": {
+            "type": ["string", "null"],
+            "enum": ["percent", "megabytes", "events_per_second", null]
+          },
+          "availability": { "$ref": "../common/definitions.schema.json#/$defs/resourceMetricAvailability" },
+          "sample_time": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "availability": { "const": "available" } },
+              "required": ["availability"]
+            },
+            "then": {
+              "required": ["value"],
+              "properties": { "value": { "type": "number" } }
+            }
+          }
+        ]
+      }
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

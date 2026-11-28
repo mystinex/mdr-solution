@@ -1,0 +1,46 @@
+{
+  "state_version": "1.0.0",
+  "correlation_key": "h:9f2c1b7a",
+  "redis_key": "mdr:tenant-acme-001:corr:CT-BRUTEFORCE:h:9f2c1b7a",
+  "tenant_id": "tenant-acme-001",
+  "correlation_template_id": "CT-BRUTEFORCE",
+  "correlation_template_version": "1.0.0",
+  "group_by_keys": [
+    "tenant_id",
+    "account",
+    "source"
+  ],
+  "group_values": {
+    "tenant_id": "tenant-acme-001",
+    "account": "alice",
+    "source": "10.10.20.99"
+  },
+  "window_start_event_time": "2026-11-25T12:34:56.789Z",
+  "window_end_event_time": "2026-11-25T12:34:57.100Z",
+  "late_event_allowance_seconds": 120,
+  "completion_policy": "window_close",
+  "status": "completed",
+  "matched_signals": [
+    {
+      "pattern_template_id": "PT-LOGON-002",
+      "count": 5,
+      "first_event_time": "2026-11-25T12:34:56.789Z",
+      "last_event_time": "2026-11-25T12:34:57.100Z"
+    },
+    {
+      "pattern_template_id": "PT-LOGON-001",
+      "count": 1,
+      "first_event_time": "2026-11-25T12:34:57.100Z",
+      "last_event_time": "2026-11-25T12:34:57.100Z"
+    }
+  ],
+  "ttl_seconds": 60,
+  "created_at": "2026-11-25T12:34:56.789Z",
+  "updated_at": "2026-11-25T12:34:57.100Z",
+  "event_count": 7,
+  "completion_record_ref": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "clock_drift_flagged": true,
+  "notes": {
+    "dedup_applied": true
+  }
+}

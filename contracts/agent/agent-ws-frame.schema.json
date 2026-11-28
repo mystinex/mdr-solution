@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-ws-frame.schema.json",
+  "title": "AgentWsFrame",
+  "description": "Endpoint-agent <-> backend WebSocket frame. The envelope is common; payload shape is constrained per frame_type (telemetry_batch, ack, policy_update, command, command_result, heartbeat, health_report).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.3.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.3.0 (2026-11-27): Non-breaking additive - envelope gains optional idempotency_key for retry-safe frames (ADR-0002); health_report collector_status gains last_processed_position for collection-continuity reporting (AGT-015).",
+    "0.2.0 (2026-11-27): Non-breaking additive - ack payload gains accepted/rejected/retryable item lists; policy_update gains integrity/scope/content; command gains arguments/expiry/idempotency; heartbeat and health_report gain policy/buffer/transmission context."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frame_version",
+    "frame_type",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "seq",
+    "sent_at",
+    "trace_id",
+    "payload"
+  ],
+  "properties": {
+    "frame_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "frame_type": { "$ref": "../common/definitions.schema.json#/$defs/agentFrameType" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sent_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": {
+      "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey",
+      "description": "Optional frame-level idempotency key; retries of the same frame MUST reuse it (ADR-0002). Telemetry events also carry their own per-event idempotency_key."
+    },
+    "payload": { "type": "object", "additionalProperties": true }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "frame_type": { "const": "telemetry_batch" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["batch_id", "events"],
+            "properties": {
+              "batch_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+              "batch_size": { "type": "integer", "minimum": 1 },
+              "priority": { "$ref": "../common/definitions.schema.json#/$defs/priority" },
+              "events": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "../silver/silver-envelope.schema.json" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "ack" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["acked_message_id", "status"],
+            "properties": {
+              "acked_message_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+              "status": { "type": "string", "enum": ["accepted", "rejected", "retry"] },
+              "batch_size": { "type": "integer", "minimum": 0 },
+              "accepted_items": {
+                "type": "array",
+                "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" }
+              },
+              "rejected_items": {
+                "type": "array",
+                "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" }
+              },
+              "retryable_items": {
+                "type": "array",
+                "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" }
+              },
+              "reason": { "type": ["string", "null"] },
+              "retry_after_seconds": { "type": ["integer", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "policy_update" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["policy_id", "policy_version"],
+            "properties": {
+              "policy_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+              "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+              "scope": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" },
+              "content_hash": { "type": ["string", "null"], "description": "Integrity hash over the policy content." },
+              "signature": { "type": ["string", "null"] },
+              "policy": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "command" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["command_id", "command_type"],
+            "properties": {
+              "command_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+              "command_type": {
+                "type": "string",
+                "enum": ["collect_now", "update_policy", "restart", "diagnostics"]
+              },
+              "arguments": { "type": "object", "additionalProperties": true },
+              "expires_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+              "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "command_result" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["command_id", "status"],
+            "properties": {
+              "command_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+              "status": { "$ref": "../common/definitions.schema.json#/$defs/commandStatus" },
+              "detail": { "type": ["string", "null"] },
+              "completed_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "heartbeat" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["state", "uptime_seconds"],
+            "properties": {
+              "state": { "$ref": "../common/definitions.schema.json#/$defs/agentState" },
+              "uptime_seconds": { "type": "integer", "minimum": 0 },
+              "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+              "buffer_queued_events": { "type": "integer", "minimum": 0 },
+              "last_event_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "frame_type": { "const": "health_report" } }, "required": ["frame_type"] },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["state"],
+            "properties": {
+              "state": { "$ref": "../common/definitions.schema.json#/$defs/agentState" },
+              "uptime_seconds": { "type": "integer", "minimum": 0 },
+              "policy_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+              "resource_metrics": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Resource-utilization snapshot; full standalone report is agent-resource-metrics.schema.json."
+              },
+              "buffer": { "type": "object", "additionalProperties": true },
+              "collector_status": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": ["channel", "status"],
+                  "properties": {
+                    "channel": { "type": "string", "minLength": 1 },
+                    "status": { "type": "string", "enum": ["running", "stopped", "error"] },
+                    "last_event_at": { "type": ["string", "null"], "format": "date-time" },
+                    "last_processed_position": {
+                      "type": ["string", "null"],
+                      "description": "Opaque collector checkpoint (e.g. Event Log record id / ETW timestamp) for collection continuity (AGT-015)."
+                    }
+                  }
+                }
+              },
+              "collection_gaps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": ["started_at"],
+                  "properties": {
+                    "started_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+                    "ended_at": { "type": ["string", "null"], "format": "date-time" },
+                    "reason": { "type": ["string", "null"] }
+                  }
+                }
+              },
+              "clock_drift_ms": { "type": ["integer", "null"] },
+              "last_successful_transmission_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

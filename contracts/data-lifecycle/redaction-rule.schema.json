@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/data-lifecycle/redaction-rule.schema.json",
+  "title": "RedactionRule",
+  "description": "Evidence redaction rule with strategy, target field path and applicability (ADR-0021). Redaction audit fields are carried on evidence DTOs; rules are versioned configuration.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["redaction_version", "rule_id", "field_path", "strategy", "applies_to", "priority", "enabled", "created_at", "updated_at", "trace_id"],
+  "properties": {
+    "redaction_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "rule_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "tenant_id": { "type": ["string", "null"], "description": "Null for platform-wide default rule." },
+    "field_path": { "type": "string", "minLength": 1, "description": "Dot path into the evidence/event payload." },
+    "strategy": { "$ref": "../common/definitions.schema.json#/$defs/redactionStrategy" },
+    "pattern": { "type": ["string", "null"] },
+    "replacement": { "type": ["string", "null"] },
+    "applies_to": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/dataLayer" }
+    },
+    "priority": { "type": "integer", "minimum": 0 },
+    "enabled": { "type": "boolean" },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

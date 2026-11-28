@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/auth-error.schema.json",
+  "title": "AuthError",
+  "description": "Authentication, lockout and authorization error response (IAM-003, API-006). Stable machine code, safe message, trace id and field details; never reveals cross-tenant existence, secrets or tokens.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["auth_error_version", "error_code", "message", "trace_id", "details"],
+  "properties": {
+    "auth_error_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "error_code": {
+      "type": "string",
+      "enum": [
+        "INVALID_CREDENTIALS",
+        "MFA_REQUIRED",
+        "MFA_INVALID",
+        "ACCOUNT_LOCKED",
+        "ACCOUNT_DISABLED",
+        "TOKEN_EXPIRED",
+        "TOKEN_REVOKED",
+        "SESSION_REVOKED",
+        "ENROLLMENT_INVALID",
+        "ENROLLMENT_EXPIRED",
+        "ENROLLMENT_CONSUMED",
+        "DELEGATION_REVOKED",
+        "UNAUTHORIZED",
+        "CROSS_TENANT_DENIED"
+      ]
+    },
+    "message": { "type": "string", "minLength": 1 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "details": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/errorDetail" }
+    },
+    "retry_after_seconds": { "type": ["integer", "null"], "minimum": 0 },
+    "locked_until": { "type": ["string", "null"], "format": "date-time" },
+    "attempts_remaining": { "type": ["integer", "null"], "minimum": 0 }
+  }
+}

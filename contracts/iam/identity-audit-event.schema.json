@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/identity-audit-event.schema.json",
+  "title": "IdentityAuditEvent",
+  "description": "Immutable identity/access audit event with hash-chain fields (IAM-007). Operational logs/traces are separate; this record is durable and tamper-evident.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["audit_version", "event_id", "tenant_id", "action", "actor", "target", "outcome", "occurred_at", "prev_hash", "record_hash", "hash_algorithm", "trace_id"],
+  "properties": {
+    "audit_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "event_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "action": { "$ref": "../common/definitions.schema.json#/$defs/identityAuditAction" },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["principal_type", "principal_id"],
+      "properties": {
+        "principal_type": { "$ref": "../common/definitions.schema.json#/$defs/principalType" },
+        "principal_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+        "ip_address": { "type": ["string", "null"] },
+        "user_agent": { "type": ["string", "null"] }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_type"],
+      "properties": {
+        "target_type": { "type": "string", "minLength": 1 },
+        "target_id": { "type": ["string", "null"] }
+      }
+    },
+    "outcome": { "type": "string", "enum": ["success", "failure"] },
+    "reason": { "type": ["string", "null"] },
+    "occurred_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "prev_hash": { "type": "string", "minLength": 64 },
+    "record_hash": { "type": "string", "minLength": 64 },
+    "hash_algorithm": { "type": "string", "enum": ["sha256", "sha512"] },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

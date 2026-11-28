@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/refresh-token-record.schema.json",
+  "title": "RefreshTokenRecord",
+  "description": "Server-side refresh-token record supporting rotation and revocation (IAM-006). Only a token hash is stored; rotation links to the prior token and session_epoch revokes all descendants.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["token_version", "token_id", "tenant_id", "user_id", "session_id", "token_hash", "status", "session_epoch", "issued_at", "expires_at", "trace_id"],
+  "properties": {
+    "token_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "token_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "user_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "session_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "token_hash": { "type": "string", "minLength": 16, "description": "Hash of the opaque refresh token; never the plaintext token." },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/sessionStatus" },
+    "session_epoch": { "type": "integer", "minimum": 0 },
+    "rotated_from": { "type": ["string", "null"], "format": "uuid" },
+    "issued_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "expires_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "revoked_at": { "type": ["string", "null"], "format": "date-time" },
+    "revoked_reason": { "type": ["string", "null"] },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

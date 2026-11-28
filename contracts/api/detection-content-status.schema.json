@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/detection-content-status.schema.json",
+  "title": "DetectionContentStatus",
+  "description": "Detection-content status/version view: reports the tenant-scoped active_version pointer (with platform-default fallback) for a content item. Read model for the Console content management API.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "content_kind",
+    "content_id",
+    "scope",
+    "active_version",
+    "platform_default_version",
+    "available_versions",
+    "updated_at"
+  ],
+  "properties": {
+    "content_kind": { "$ref": "../common/definitions.schema.json#/$defs/contentKind" },
+    "content_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "scope": { "$ref": "../common/definitions.schema.json#/$defs/contentScope" },
+    "tenant_id": {
+      "type": ["string", "null"],
+      "description": "Owning tenant for tenant-scoped content; null when scope=platform."
+    },
+    "active_version": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$",
+      "description": "Tenant active version; null means fall back to platform_default_version."
+    },
+    "platform_default_version": {
+      "type": ["string", "null"],
+      "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)?$"
+    },
+    "available_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "status"],
+        "properties": {
+          "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+          "status": { "$ref": "../common/definitions.schema.json#/$defs/contentStatus" },
+          "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+          "created_by": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

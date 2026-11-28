@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/false-positive-marking.schema.json",
+  "title": "FalsePositiveMarking",
+  "description": "Record of an analyst marking an incident (and its findings) as a false positive. Immutable and audited; drives feedback metrics without altering the underlying DetectionFindings.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "marking_version",
+    "marking_id",
+    "incident_id",
+    "tenant_id",
+    "is_false_positive",
+    "marked_by",
+    "marked_at",
+    "reason",
+    "audit_ref"
+  ],
+  "properties": {
+    "marking_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "marking_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "finding_ids": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/uuid" }
+    },
+    "is_false_positive": { "type": "boolean", "const": true },
+    "marked_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "marked_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "reason": { "type": "string", "minLength": 1 },
+    "audit_ref": { "type": "string", "minLength": 1 }
+  }
+}

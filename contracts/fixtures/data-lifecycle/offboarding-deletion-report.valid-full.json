@@ -1,0 +1,25 @@
+{
+  "report_version": "1.0.0",
+  "report_id": "00000025-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "status": "completed",
+  "requested_by": "00000002-1111-4111-8111-111111111111",
+  "requested_at": "2026-11-27T08:00:00.000Z",
+  "completed_at": "2026-11-27T09:00:00.000Z",
+  "deleted_layers": [
+    "gold",
+    "silver"
+  ],
+  "deleted_record_counts": {
+    "gold": 100,
+    "silver": 200
+  },
+  "retained_audit_until": "2026-11-27T09:00:00.000Z",
+  "legal_hold_blocked": false,
+  "blocked_reason": null,
+  "checksum": {
+    "algorithm": "sha256",
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "trace_id": "trace-0000000000000001"
+}

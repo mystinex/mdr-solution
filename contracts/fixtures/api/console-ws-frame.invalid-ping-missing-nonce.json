@@ -1,0 +1,9 @@
+{
+  "frame_version": "1.0.0",
+  "frame_type": "ping",
+  "tenant_id": "tenant-acme-001",
+  "seq": 6,
+  "sent_at": "2026-11-27T08:00:05.000Z",
+  "trace_id": "trace-0000000000000001",
+  "payload": {}
+}

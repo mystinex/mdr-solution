@@ -1,0 +1,7 @@
+{
+  "event_template_id": "ET-BAD-001",
+  "version": "1.0.0",
+  "status": "active",
+  "description": "mapped but no mapped_match",
+  "mapping_status": "mapped"
+}

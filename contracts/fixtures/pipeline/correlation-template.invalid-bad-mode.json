@@ -1,0 +1,17 @@
+{
+  "correlation_template_id": "CT-BAD",
+  "version": "1.0.0",
+  "status": "active",
+  "mode": "sliding",
+  "group_by_keys": [
+    "tenant_id"
+  ],
+  "window_seconds": 60,
+  "completion_policy": "window_close",
+  "required_patterns": [
+    {
+      "pattern_template_id": "PT-LOGON-002"
+    }
+  ],
+  "severity_id": 3
+}

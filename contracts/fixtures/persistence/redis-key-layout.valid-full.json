@@ -1,0 +1,233 @@
+{
+  "contract_version": "1.0.0",
+  "redis_version": "7",
+  "key_prefix": "mdr",
+  "policies": {
+    "aof_enabled": true,
+    "require_ttl_for_non_stream_keys": true,
+    "tenant_scoped_keys": true,
+    "maxmemory_policy": "noeviction",
+    "stream_trim_strategy": "approx_maxlen",
+    "stream_key_template": "{logical_stream}",
+    "consumer_group_convention": "cg.<service>",
+    "idempotency_ttl_seconds": 86400,
+    "notes": "Redis holds ephemeral/cache/stream state only; durable Gold/findings/incidents/audit live in PostgreSQL."
+  },
+  "namespaces": [
+    {
+      "name": "idempotency",
+      "pattern": "tenant:{tenant_id}:idem:{stage}:{idempotency_key}",
+      "data_type": "string",
+      "purpose": "Atomic idempotency claims per pipeline stage; DB unique constraint is the backstop.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 86400,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "event_dedup",
+      "pattern": "tenant:{tenant_id}:dedup:event:{event_id}",
+      "data_type": "string",
+      "purpose": "Duplicate suppression for at-least-once Silver/Gold delivery.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 86400,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "correlation_window",
+      "pattern": "tenant:{tenant_id}:corr:{correlation_id}:{group_key}",
+      "data_type": "hash",
+      "purpose": "Active correlation window/sequence/threshold state with late-event allowance (ADR-0022, ADR-0030).",
+      "durability": "durable_cache",
+      "tenant_scoped": true,
+      "ttl_seconds": 604800,
+      "max_ttl_seconds": 2592000,
+      "atomic_operations": ["lua", "multi_exec"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "config_cache",
+      "pattern": "tenant:{tenant_id}:cfg:{resource}:{version}",
+      "data_type": "string",
+      "purpose": "Hot cache of resolved detection content/config versions.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 300,
+      "atomic_operations": ["getex", "set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "rate_limit",
+      "pattern": "tenant:{tenant_id}:rl:{scope}:{window}",
+      "data_type": "string",
+      "purpose": "Tenant/scope rate-limit counters (ADR-0019).",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 60,
+      "atomic_operations": ["incr_expire"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "session",
+      "pattern": "tenant:{tenant_id}:sess:{session_id}",
+      "data_type": "hash",
+      "purpose": "Console session state with 12-hour absolute lifetime (IAM-006).",
+      "durability": "durable_cache",
+      "tenant_scoped": true,
+      "ttl_seconds": 43200,
+      "atomic_operations": ["multi_exec", "getex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "session_epoch",
+      "pattern": "tenant:{tenant_id}:sess_epoch:{user_id}",
+      "data_type": "string",
+      "purpose": "Per-user session epoch enabling immediate revocation on permission/deactivation change.",
+      "durability": "durable_cache",
+      "tenant_scoped": true,
+      "ttl_seconds": 43200,
+      "atomic_operations": ["incr_expire"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "refresh_token",
+      "pattern": "tenant:{tenant_id}:rt:{token_hash}",
+      "data_type": "string",
+      "purpose": "Opaque refresh-token rotation/revocation state (hashed).",
+      "durability": "durable_cache",
+      "tenant_scoped": true,
+      "ttl_seconds": 43200,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "token_revocation",
+      "pattern": "tenant:{tenant_id}:revoked:{jti}",
+      "data_type": "string",
+      "purpose": "Revoked access-token JTI denylist for the access-token lifetime.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 900,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "login_lockout",
+      "pattern": "tenant:{tenant_id}:lockout:{username}",
+      "data_type": "string",
+      "purpose": "Failed-login lockout counters.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 900,
+      "atomic_operations": ["incr_expire"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "agent_last_seen",
+      "pattern": "tenant:{tenant_id}:agent:{agent_id}:last_seen",
+      "data_type": "string",
+      "purpose": "Fast agent presence/last-seen cache; durable value is agent_registry.last_seen_at.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 300,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "console_ws_ticket",
+      "pattern": "tenant:{tenant_id}:ws_ticket:{ticket_id}",
+      "data_type": "string",
+      "purpose": "Single-use short-lived console WebSocket ticket (ADR-0008).",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 60,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    }
+  ],
+  "streams": [
+    {
+      "logical_stream": "mdr.silver.ingest",
+      "consumer_groups": ["cg.ingestion-normalizer"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.gold.detect",
+      "consumer_groups": ["cg.detection-engine"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.pattern.signals",
+      "consumer_groups": ["cg.correlation-engine"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.gold.correlate",
+      "consumer_groups": ["cg.correlation-engine"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.findings.risk",
+      "consumer_groups": ["cg.risk-scoring"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.incidents.build",
+      "consumer_groups": ["cg.incident-builder"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.notifications.dispatch",
+      "consumer_groups": ["cg.notification-dispatch"],
+      "maxlen": 50000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 5,
+      "claim_idle_ms": 60000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    },
+    {
+      "logical_stream": "mdr.dlq",
+      "consumer_groups": ["cg.dlq-replay"],
+      "maxlen": 50000,
+      "trim_strategy": "approx_maxlen",
+      "max_delivery_attempts": 1,
+      "claim_idle_ms": 300000,
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    }
+  ]
+}

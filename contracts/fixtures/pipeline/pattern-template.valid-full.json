@@ -1,0 +1,52 @@
+{
+  "pattern_template_id": "PT-LOGON-002",
+  "version": "1.3.0",
+  "status": "testing",
+  "description": "Failed logon from external IP.",
+  "event_template_id": "ET-WIN-4624",
+  "emit_direct_detection": true,
+  "emit_correlation_signal": true,
+  "severity_id": 4,
+  "detection_confidence": 0.8,
+  "predicate": {
+    "all": [
+      {
+        "field": "ocsf_event.status_id",
+        "operator": "equals",
+        "value": 2
+      },
+      {
+        "field": "ocsf_event.src_endpoint.ip",
+        "operator": "not_in_allowlist",
+        "value": [
+          "10.0.0.0/8"
+        ]
+      }
+    ]
+  },
+  "config_refs": [
+    {
+      "config_type": "sensitive_accounts",
+      "config_id": "cfg-sensitive-accounts-001",
+      "version": "1.0.0"
+    }
+  ],
+  "direct_detection": {
+    "title": "Failed logon from external network",
+    "description": "Multiple failed logons.",
+    "severity_id": 4
+  },
+  "signal": {
+    "signal_type": "failed_logon",
+    "severity_id": 4
+  },
+  "mitre": {
+    "tactic_ids": [
+      "TA0006"
+    ],
+    "technique_ids": [
+      "T1110"
+    ],
+    "mapping_confidence": "medium"
+  }
+}

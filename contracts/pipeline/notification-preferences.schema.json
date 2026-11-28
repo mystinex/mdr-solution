@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/notification-preferences.schema.json",
+  "title": "NotificationPreferences",
+  "description": "Per-user, per-tenant notification preferences (channel enablement, minimum severity, event types, quiet hours). Preferences may inherit from tenant defaults.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "preferences_version",
+    "preferences_id",
+    "tenant_id",
+    "user_id",
+    "channel",
+    "enabled",
+    "min_severity",
+    "updated_at"
+  ],
+  "properties": {
+    "preferences_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "preferences_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "user_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
+    "enabled": { "type": "boolean" },
+    "min_severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
+    "event_types": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "quiet_hours": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "timezone": { "type": "string" }
+      }
+    },
+    "inherit_from_tenant": { "type": "boolean", "default": true },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

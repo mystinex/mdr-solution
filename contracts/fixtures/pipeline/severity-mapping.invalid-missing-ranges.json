@@ -1,0 +1,6 @@
+{
+  "mapping_version": "1.0.0",
+  "mapping_id": "sm-default",
+  "tenant_id": null,
+  "default_incident_severity": "Medium"
+}

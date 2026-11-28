@@ -1,0 +1,16 @@
+{
+  "classification_version": "1.0.0",
+  "classification_id": "cls-gold",
+  "tenant_id": "tenant-acme-001",
+  "data_layer": "gold",
+  "resource_type": "gold_event",
+  "classification": "restricted",
+  "sensitivity_tags": [
+    "pii",
+    "credential"
+  ],
+  "pii": true,
+  "retention_class": "security-365d",
+  "created_at": "2026-11-27T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

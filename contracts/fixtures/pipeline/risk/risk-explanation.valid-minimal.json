@@ -1,0 +1,18 @@
+{
+  "explanation_version": "1.0.0",
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "risk_score": 72.5,
+  "severity": "High",
+  "summary": "High risk due to high-confidence detection.",
+  "factor_explanations": [
+    {
+      "factor_name": "detection_confidence",
+      "contribution": 29.0,
+      "reason": "0.9 detection confidence contributes 29 points"
+    }
+  ],
+  "classification_category": "mitre_attack",
+  "classification_reason": "T1110 corroborated.",
+  "created_at": "2026-11-26T08:00:00.000Z"
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/pattern-map.schema.json",
+  "title": "PatternMap",
+  "description": "Stage 2: routing only. Maps an Event Template to one or more Pattern Templates. Contains no predicates.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pattern_map_id", "version", "status", "routes"],
+  "properties": {
+    "pattern_map_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "status": { "$ref": "../common/definitions.schema.json#/$defs/contentStatus" },
+    "description": { "type": "string" },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_template_id", "pattern_template_ids"],
+        "properties": {
+          "event_template_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "pattern_template_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "../common/definitions.schema.json#/$defs/identifier" }
+          }
+        }
+      }
+    }
+  }
+}

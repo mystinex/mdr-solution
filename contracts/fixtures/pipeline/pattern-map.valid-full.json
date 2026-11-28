@@ -1,0 +1,21 @@
+{
+  "pattern_map_id": "PM-WIN-LOGON",
+  "version": "1.1.0",
+  "status": "testing",
+  "description": "Route logon events to credential patterns.",
+  "routes": [
+    {
+      "event_template_id": "ET-WIN-4624",
+      "pattern_template_ids": [
+        "PT-LOGON-001",
+        "PT-LOGON-002"
+      ]
+    },
+    {
+      "event_template_id": "ET-DEF-001",
+      "pattern_template_ids": [
+        "PT-DEF-001"
+      ]
+    }
+  ]
+}

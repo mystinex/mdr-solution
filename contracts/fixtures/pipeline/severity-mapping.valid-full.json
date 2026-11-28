@@ -1,0 +1,29 @@
+{
+  "mapping_version": "1.0.0",
+  "mapping_id": "sm-default",
+  "tenant_id": "tenant-acme-001",
+  "ranges": [
+    {
+      "severity": "Low",
+      "min_score": 0,
+      "max_score": 29
+    },
+    {
+      "severity": "Medium",
+      "min_score": 30,
+      "max_score": 59
+    },
+    {
+      "severity": "High",
+      "min_score": 60,
+      "max_score": 79
+    },
+    {
+      "severity": "Critical",
+      "min_score": 80,
+      "max_score": 100
+    }
+  ],
+  "default_incident_severity": "Medium",
+  "description": "Acme severity mapping."
+}

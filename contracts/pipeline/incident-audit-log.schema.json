@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/incident-audit-log.schema.json",
+  "title": "IncidentAuditLogEntry",
+  "description": "Immutable, hash-chained incident audit entry. Records incident lifecycle and analyst actions (including false-positive marking and retroactive MITRE attribution) for durable security/audit trails.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "audit_version",
+    "audit_id",
+    "incident_id",
+    "tenant_id",
+    "action",
+    "actor",
+    "occurred_at",
+    "entry_hash"
+  ],
+  "properties": {
+    "audit_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "audit_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "action": { "$ref": "../common/definitions.schema.json#/$defs/incidentAuditAction" },
+    "actor": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "occurred_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "from_value": { "type": ["string", "null"] },
+    "to_value": { "type": ["string", "null"] },
+    "reason": { "type": ["string", "null"] },
+    "prev_hash": { "type": ["string", "null"] },
+    "entry_hash": { "type": "string", "minLength": 1 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

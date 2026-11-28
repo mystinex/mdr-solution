@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/gold/gold-envelope.schema.json",
+  "title": "GoldEventEnvelope",
+  "description": "Backend Gold processing envelope. Wraps an immutable OCSF 1.3.0 event (mapped) or a preserved explicitly-unmapped event with a mutable pipeline_context. Downstream stages must never mutate ocsf_event.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "wrapper_version",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "event_id",
+    "trace_id",
+    "idempotency_key",
+    "event_time",
+    "ingest_time",
+    "mapping_status",
+    "source_provenance",
+    "pipeline_context"
+  ],
+  "properties": {
+    "wrapper_version": {
+      "$ref": "../common/definitions.schema.json#/$defs/schemaVersion"
+    },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "event_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "event_time": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Endpoint event occurrence time (UTC), preserved from Silver."
+    },
+    "ingest_time": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Backend ingestion time (UTC)."
+    },
+    "processing_timestamps": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "format": "date-time" }
+    },
+    "mapping_status": {
+      "$ref": "../common/definitions.schema.json#/$defs/mappingStatus"
+    },
+    "unmapped_reason": {
+      "type": ["string", "null"],
+      "description": "Required semantic reason when mapping_status=unmapped (e.g. no_ocsf_class)."
+    },
+    "source_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os_type", "collector_channel", "provider"],
+      "properties": {
+        "os_type": { "$ref": "../common/definitions.schema.json#/$defs/osType" },
+        "collector_channel": { "type": "string" },
+        "provider": { "type": "string" },
+        "source_event_id": { "type": ["integer", "null"] },
+        "raw_ref": { "type": ["string", "null"] },
+        "silver_ref": { "type": ["string", "null"] },
+        "mapping_version": { "type": ["string", "null"] },
+        "ocsf_version": { "type": "string", "const": "1.3.0" }
+      }
+    },
+    "ocsf_event": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Immutable normalized OCSF 1.3.0 event. Present when mapping_status=mapped.",
+      "required": [
+        "category_uid",
+        "category_name",
+        "class_uid",
+        "class_name",
+        "activity_id",
+        "activity_name",
+        "type_uid",
+        "time",
+        "timezone_offset",
+        "severity_id",
+        "status_id",
+        "metadata",
+        "device"
+      ],
+      "properties": {
+        "category_uid": { "type": "integer", "minimum": 0 },
+        "category_name": { "type": "string" },
+        "class_uid": { "type": "integer", "minimum": 0 },
+        "class_name": { "type": "string" },
+        "activity_id": { "type": "integer", "minimum": 0 },
+        "activity_name": { "type": "string" },
+        "type_uid": { "type": "integer", "minimum": 0 },
+        "time": { "$ref": "../common/definitions.schema.json#/$defs/epochMillis" },
+        "timezone_offset": { "type": "integer", "const": 0 },
+        "severity_id": { "$ref": "../common/definitions.schema.json#/$defs/severityId" },
+        "status_id": { "$ref": "../common/definitions.schema.json#/$defs/statusId" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["version", "product", "uid"],
+          "properties": {
+            "version": { "type": "string", "const": "1.3.0" },
+            "product": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "vendor_name": { "type": ["string", "null"] }
+              }
+            },
+            "uid": { "$ref": "../common/definitions.schema.json#/$defs/uuid" }
+          }
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["uid", "hostname", "os"],
+          "properties": {
+            "uid": { "type": "string" },
+            "hostname": { "type": "string" },
+            "os": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["type"],
+              "properties": {
+                "type": { "type": "string" },
+                "name": { "type": ["string", "null"] },
+                "version": { "type": ["string", "null"] }
+              }
+            },
+            "ip": { "type": ["string", "null"] }
+          }
+        },
+        "unmapped": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "unmapped": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Preserved explicitly-unmapped event source attributes. Present when mapping_status=unmapped."
+    },
+    "pipeline_context": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Mutable stage outputs only: event_template_id, pattern_matches, correlation_refs, enrichment, risk_assessment, correlation_keys, remediation."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["mapping_status"],
+        "properties": { "mapping_status": { "const": "mapped" } }
+      },
+      "then": { "required": ["ocsf_event"] }
+    },
+    {
+      "if": {
+        "required": ["mapping_status"],
+        "properties": { "mapping_status": { "const": "unmapped" } }
+      },
+      "then": {
+        "required": ["unmapped", "unmapped_reason"]
+      }
+    }
+  ]
+}

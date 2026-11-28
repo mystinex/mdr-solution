@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/iam/role-permission-matrix.schema.json",
+  "title": "RolePermissionMatrix",
+  "description": "Canonical role-to-permission matrix from the MDR Glossary role catalogue (IAM-004, API-001). Roles are deny-by-default; each role lists its granted permissions and scope.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["matrix_version", "matrix_id", "roles", "updated_at", "trace_id"],
+  "properties": {
+    "matrix_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "matrix_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "scope", "permissions"],
+        "properties": {
+          "role": { "$ref": "../common/definitions.schema.json#/$defs/role" },
+          "scope": { "type": "string", "enum": ["platform", "tenant", "assigned_tenants"] },
+          "permissions": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "../common/definitions.schema.json#/$defs/permission" }
+          },
+          "description": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

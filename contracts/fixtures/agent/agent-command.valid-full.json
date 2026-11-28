@@ -1,0 +1,18 @@
+{
+  "command_version": "1.0.0",
+  "command_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "command_type": "update_policy",
+  "issued_by": "analyst-01",
+  "issued_at": "2026-11-26T08:00:00.000Z",
+  "expires_at": "2026-11-26T08:05:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "device_id": "win-endpoint-0001",
+  "arguments": {
+    "policy_id": "pol-default",
+    "policy_version": "1.0.0"
+  },
+  "idempotency_key": "idem-cmd-3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "signature": "sig:def456"
+}

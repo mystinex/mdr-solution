@@ -1,0 +1,26 @@
+{
+  "bundle_version": "1.0.0",
+  "bundle_id": "00000024-1111-4111-8111-111111111111",
+  "tenant_id": "tenant-acme-001",
+  "export_status": "done",
+  "requested_by": "00000002-1111-4111-8111-111111111111",
+  "requested_at": "2026-11-27T08:00:00.000Z",
+  "manifest": {
+    "files": [
+      {
+        "path": "gold/events.jsonl",
+        "data_layer": "gold",
+        "byte_size": 2048,
+        "checksum": {
+          "algorithm": "sha256",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    ]
+  },
+  "bundle_checksum": {
+    "algorithm": "sha256",
+    "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "trace_id": "trace-0000000000000001"
+}

@@ -1,0 +1,36 @@
+{
+  "contract_version": "1.0.0",
+  "redis_version": "7",
+  "key_prefix": "mdr",
+  "policies": {
+    "aof_enabled": true,
+    "require_ttl_for_non_stream_keys": true,
+    "tenant_scoped_keys": true,
+    "maxmemory_policy": "noeviction",
+    "stream_trim_strategy": "approx_maxlen",
+    "stream_key_template": "{logical_stream}"
+  },
+  "namespaces": [
+    {
+      "name": "config_cache",
+      "pattern": "mdr:cfg:{resource}:{version}",
+      "data_type": "string",
+      "purpose": "Invalid: tenant-scoped key pattern omits {tenant_id}, breaking isolation.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 300,
+      "atomic_operations": ["getex"],
+      "phase": "phase_1_mvp"
+    }
+  ],
+  "streams": [
+    {
+      "logical_stream": "mdr.silver.ingest",
+      "consumer_groups": ["cg.ingestion-normalizer"],
+      "maxlen": 100000,
+      "trim_strategy": "approx_maxlen",
+      "dlq_logical_stream": "mdr.dlq",
+      "phase": "phase_1_mvp"
+    }
+  ]
+}

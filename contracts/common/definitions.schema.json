@@ -1,0 +1,588 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/common/definitions.schema.json",
+  "title": "MDR Common Definitions",
+  "description": "Shared primitive definitions for the MDR Phase 1 (Windows MVP) contracts.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.4.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.4.0 (2026-11-27): Non-breaking additive - extended sourceStage to cover all broker-agnostic DLQ stages (risk_scoring, incident_building, notification) and added matching failureCategory values so every logical stream can dead-letter with a typed stage/failure.",
+    "0.3.0 (2026-11-27): Additive - added IAM (tenant/user status, role, permission, MFA, delegation, enrollment, session, identity audit) and data-lifecycle (classification, layer, retention/legal-hold/archive/export/redaction, tenant region) shared definitions.",
+    "0.2.0 (2026-11-27): Additive - added ackItem, resourceMetricAvailability and consoleWsFrameType definitions for agent batch acks, resource-metrics reports and console WebSocket control frames."
+  ],
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "ISO-8601 UTC timestamp, e.g. 2026-11-25T12:34:56.789Z."
+    },
+    "epochMillis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic MAJOR.MINOR.PATCH version."
+    },
+    "severityId": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3, 4, 5, 6, 99],
+      "description": "OCSF severity_id: 0 Unknown, 1 Informational, 2 Low, 3 Medium, 4 High, 5 Critical, 6 Fatal, 99 Other."
+    },
+    "severityName": {
+      "type": "string",
+      "enum": ["Unknown", "Informational", "Low", "Medium", "High", "Critical", "Fatal", "Other"]
+    },
+    "statusId": {
+      "type": "integer",
+      "enum": [0, 1, 2, 99]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["P0", "P1", "P2"],
+      "description": "Endpoint/event priority lane. P0 bypasses ordinary processing."
+    },
+    "osType": {
+      "type": "string",
+      "enum": ["windows", "linux", "macos"]
+    },
+    "mappingStatus": {
+      "type": "string",
+      "enum": ["mapped", "unmapped"]
+    },
+    "traceId": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 64
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "contentStatus": {
+      "type": "string",
+      "enum": ["draft", "testing", "active", "deprecated"]
+    },
+    "operator": {
+      "type": "string",
+      "enum": [
+        "equals",
+        "not_equals",
+        "in",
+        "not_in",
+        "contains",
+        "startswith",
+        "endswith",
+        "exists",
+        "gt",
+        "gte",
+        "lt",
+        "lte",
+        "regex",
+        "cidr",
+        "not_in_allowlist",
+        "unsigned"
+      ],
+      "description": "Approved operator registry (SEC-006). Unregistered operators fail validation."
+    },
+    "conditionValue": {
+      "type": ["string", "number", "boolean", "array", "object", "null"]
+    },
+    "predicateLeaf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "operator"],
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Dot path into the Gold event (e.g. ocsf_event.device.uid, unmapped.defender.threat_name)."
+        },
+        "operator": { "$ref": "#/$defs/operator" },
+        "value": { "$ref": "#/$defs/conditionValue" }
+      }
+    },
+    "predicate": {
+      "description": "Recursive stateless predicate tree (all/any/not or a leaf).",
+      "oneOf": [
+        { "$ref": "#/$defs/predicateLeaf" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all"],
+          "properties": { "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/predicate" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["any"],
+          "properties": { "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/predicate" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["not"],
+          "properties": { "not": { "$ref": "#/$defs/predicate" } }
+        }
+      ]
+    },
+    "configRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["config_type", "config_id", "version"],
+      "properties": {
+        "config_type": {
+          "type": "string",
+          "enum": [
+            "sensitive_accounts",
+            "sensitive_groups",
+            "expected_privileged_accounts",
+            "suspicious_service_conditions",
+            "suspicious_task_conditions",
+            "defender_weakening_criteria"
+          ]
+        },
+        "config_id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/schemaVersion" }
+      }
+    },
+    "ruleRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "id", "version"],
+      "properties": {
+        "stage": {
+          "type": "string",
+          "enum": ["event_template", "pattern_map", "pattern_template", "correlation_map", "correlation_template"]
+        },
+        "id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/schemaVersion" }
+      }
+    },
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gold_event_id"],
+      "properties": {
+        "gold_event_id": { "$ref": "#/$defs/uuid" },
+        "raw_ref": { "type": ["string", "null"] },
+        "silver_ref": { "type": ["string", "null"] },
+        "matched_attributes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "errorDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "reason"],
+      "properties": {
+        "field": { "type": "string" },
+        "reason": { "type": "string" },
+        "rejected_value_summary": { "type": ["string", "null"] }
+      }
+    },
+    "errorEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error_code", "message", "trace_id", "details"],
+      "properties": {
+        "error_code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "trace_id": { "$ref": "#/$defs/traceId" },
+        "details": { "type": "array", "items": { "$ref": "#/$defs/errorDetail" } }
+      }
+    },
+    "failureCategory": {
+      "type": "string",
+      "enum": [
+        "schema_validation",
+        "unmapped_missing_reason",
+        "mapping_error",
+        "detection_error",
+        "correlation_error",
+        "risk_scoring_error",
+        "incident_error",
+        "notification_error",
+        "configuration_invalid",
+        "downstream_unavailable",
+        "unknown"
+      ],
+      "description": "Normalized failure class for quarantine and DLQ routing."
+    },
+    "sourceStage": {
+      "type": "string",
+      "enum": ["normalization", "detection", "correlation", "risk_scoring", "incident_building", "notification"],
+      "description": "Pipeline stage that produced the failed item (covers every broker-agnostic logical stream)."
+    },
+    "completionPolicy": {
+      "type": "string",
+      "enum": ["immediate_on_threshold", "window_close"]
+    },
+    "correlationWindowStatus": {
+      "type": "string",
+      "enum": ["open", "accumulating", "completed", "expired"]
+    },
+    "replayStatus": {
+      "type": "string",
+      "enum": ["pending", "replayed", "discarded"]
+    },
+    "reprocessingStatus": {
+      "type": "string",
+      "enum": ["queued", "running", "completed", "completed_with_errors", "failed"]
+    },
+    "contentKind": {
+      "type": "string",
+      "enum": [
+        "event_template",
+        "pattern_map",
+        "pattern_template",
+        "correlation_map",
+        "correlation_template",
+        "detection_content_bundle"
+      ]
+    },
+    "contentScope": {
+      "type": "string",
+      "enum": ["platform", "tenant"],
+      "description": "platform = global default maintained by MDR; tenant = tenant-specific override."
+    },
+    "validationResultStatus": {
+      "type": "string",
+      "enum": ["valid", "invalid"]
+    },
+    "contentVersionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content_kind", "content_id", "version"],
+      "properties": {
+        "content_kind": { "$ref": "#/$defs/contentKind" },
+        "content_id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/schemaVersion" }
+      }
+    },
+    "classificationCategory": {
+    "type": "string",
+    "enum": ["mitre_attack", "policy_violation", "health", "operational", "anomaly"],
+    "description": "Automated classification: mitre_attack when an ATT&CK technique mapping is accepted; otherwise an explicit non-MITRE category."
+  },
+  "enrichmentStatus": {
+    "type": "string",
+    "enum": ["completed", "unavailable", "degraded", "timeout"],
+    "description": "MITRE RAG enrichment outcome status."
+  },
+  "attckTechniqueId": {
+    "type": "string",
+    "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$",
+    "description": "MITRE ATT&CK technique or sub-technique ID (e.g. T1543.003)."
+  },
+  "knowledgeVisibility": {
+    "type": "string",
+    "enum": ["public", "tenant", "platform"],
+    "description": "Visibility scope of a knowledge-base document/chunk."
+  },
+  "mitreMappingConfidence": {
+    "type": ["number", "null"],
+    "minimum": 0,
+    "maximum": 1,
+    "description": "MITRE ATT&CK mapping confidence (0.0-1.0); null when undetermined."
+  },
+  "transitionStatus": {
+    "type": "string",
+    "enum": ["pending", "active", "deprecated"]
+  },
+  "incidentStatus": {
+    "type": "string",
+    "enum": ["new", "open", "investigating", "resolved", "closed"],
+    "description": "Incident lifecycle status (INC-004)."
+  },
+  "channelType": {
+    "type": "string",
+    "enum": ["teams", "email", "slack"],
+    "description": "Notification channel type. MVP supports teams only (NTF-001); email/slack are Phase 2+ (NTF-002, NTF-F01)."
+  },
+  "notificationStatus": {
+    "type": "string",
+    "enum": ["pending", "delivered", "failed", "rate_limited"],
+    "description": "Notification delivery status (NTF-004, NTF-005)."
+  },
+  "incidentAuditAction": {
+    "type": "string",
+    "enum": ["create", "update", "status_change", "assignment_change", "note_added", "false_positive_mark", "reopen", "retroactive_mitre_tag", "severity_change"],
+    "description": "Incident audit log action (INC-003, INC-009)."
+  },
+  "notificationAuditAction": {
+    "type": "string",
+    "enum": ["create", "delivery_attempt", "status_change", "preference_change", "channel_change", "test_notification"],
+    "description": "Notification audit log action (NTF-004, NTF-005, NTF-006)."
+  },
+  "ragSuggestedTechnique": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["technique_id"],
+    "properties": {
+      "technique_id": { "$ref": "#/$defs/attckTechniqueId" },
+      "name": { "type": ["string", "null"] },
+      "tactic": { "type": ["string", "null"] },
+      "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+      "knowledge_ref": { "type": ["string", "null"] }
+    },
+    "description": "Automated ATT&CK technique suggested by MITRE RAG (INC-009)."
+  },
+  "confirmedMitreTechnique": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["technique_id", "attached_by", "attached_at_utc", "rationale"],
+    "properties": {
+      "technique_id": { "$ref": "#/$defs/attckTechniqueId" },
+      "name": { "type": ["string", "null"] },
+      "attached_by": { "type": "string", "minLength": 1 },
+      "attached_at_utc": { "$ref": "#/$defs/utcTimestamp" },
+      "rationale": { "type": "string", "minLength": 1 },
+      "audit_entry_id": { "type": ["string", "null"], "format": "uuid" }
+    },
+    "description": "Analyst-confirmed ATT&CK technique attached retroactively (INC-009)."
+  },
+  "incidentTimelineEntry": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["event_time", "event_type", "source"],
+    "properties": {
+      "event_time": { "$ref": "#/$defs/utcTimestamp" },
+      "event_type": { "type": "string", "minLength": 1 },
+      "source": { "type": "string", "minLength": 1 }
+    }
+  },
+  "incidentFindingRef": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["finding_id", "risk_score", "severity", "enrichment_status"],
+    "properties": {
+      "finding_id": { "$ref": "#/$defs/uuid" },
+      "evidence_ref": { "type": ["string", "null"] },
+      "risk_score": { "type": "number", "minimum": 0, "maximum": 100 },
+      "severity": { "$ref": "#/$defs/severityName" },
+      "severity_id": { "$ref": "#/$defs/severityId" },
+      "detection_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+      "mitre_mapping_confidence": { "$ref": "#/$defs/mitreMappingConfidence" },
+      "enrichment_status": { "$ref": "#/$defs/enrichmentStatus" },
+      "origin_type": { "type": ["string", "null"], "enum": ["single_pattern", "correlated_sequence", null] }
+    }
+  },
+  "agentFrameType": {
+    "type": "string",
+    "enum": ["telemetry_batch", "ack", "policy_update", "command", "command_result", "heartbeat", "health_report"],
+    "description": "Endpoint-agent <-> backend WebSocket frame type."
+  },
+  "ackItem": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["item_id"],
+    "properties": {
+      "item_id": {
+        "$ref": "#/$defs/uuid",
+        "description": "Silver event_id (or item id) covered by this per-item ack outcome."
+      },
+      "idempotency_key": {
+        "type": ["string", "null"],
+        "description": "Idempotency key of the item, echoed for replay safety."
+      },
+      "failure_class": {
+        "$ref": "#/$defs/failureCategory",
+        "description": "Normalized failure class for rejected/retryable items; drives DLQ routing."
+      },
+      "reason": { "type": ["string", "null"] },
+      "retry_after_seconds": { "type": ["integer", "null"], "minimum": 0 },
+      "dlq_ref": { "type": ["string", "null"] }
+    },
+    "description": "Per-item batch acknowledgement outcome (accepted/rejected/retryable). The containing list conveys the outcome."
+  },
+  "resourceMetricAvailability": {
+    "type": "string",
+    "enum": ["available", "unavailable", "not_supported"],
+    "description": "Availability marker for a collected resource metric sample; metrics failures are isolated from security event collection."
+  },
+  "consoleWsFrameType": {
+    "type": "string",
+    "enum": ["ping", "pong", "subscribed", "unsubscribed", "error"],
+    "description": "Analyst-console WebSocket control frame type (ADR-0008). Notification frames use incident-notification-frame."
+  },
+  "agentState": {
+    "type": "string",
+    "enum": ["online", "degraded", "offline"],
+    "description": "Agent-reported operational state."
+  },
+  "commandStatus": {
+    "type": "string",
+    "enum": ["pending", "sent", "acked", "succeeded", "failed", "rejected"]
+  },
+  "streamName": {
+    "type": "string",
+    "enum": [
+      "mdr.silver.ingest",
+      "mdr.gold.detect",
+      "mdr.pattern.signals",
+      "mdr.gold.correlate",
+      "mdr.findings.risk",
+      "mdr.incidents.build",
+      "mdr.notifications.dispatch",
+      "mdr.dlq"
+    ],
+    "description": "Canonical broker-agnostic logical stream names (adapters map to Redis Streams/Kafka)."
+  },
+  "consoleScope": {
+    "type": "string",
+    "enum": ["incidents:read", "notifications:read", "telemetry:read", "detection_content:read"],
+    "description": "Authorized WebSocket subscription scope for the analyst console."
+  },
+  "tenantStatus": {
+    "type": "string",
+    "enum": ["provisioning", "active", "suspended", "offboarding", "deleted"],
+    "description": "Tenant lifecycle state (IAM-001)."
+  },
+  "userStatus": {
+    "type": "string",
+    "enum": ["invited", "active", "locked", "disabled"],
+    "description": "User account lifecycle state."
+  },
+  "role": {
+    "type": "string",
+    "enum": [
+      "platform_admin",
+      "msp_admin",
+      "tenant_admin",
+      "soc_analyst",
+      "read_only_analyst",
+      "detection_content_admin"
+    ],
+    "description": "Canonical role catalogue (MDR Glossary; deny-by-default)."
+  },
+  "permission": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$",
+    "maxLength": 128,
+    "description": "Permission slug, e.g. incidents:read, detection_content:activate."
+  },
+  "principalType": {
+    "type": "string",
+    "enum": ["user", "service"],
+    "description": "Authenticated principal kind."
+  },
+  "mfaMethod": {
+    "type": "string",
+    "enum": ["totp", "recovery_code"],
+    "description": "Multi-factor authentication method (Phase 1: TOTP + recovery codes)."
+  },
+  "delegationStatus": {
+    "type": "string",
+    "enum": ["pending", "active", "revoked", "expired"],
+    "description": "MSP delegation grant lifecycle (IAM-005)."
+  },
+  "enrollmentStatus": {
+    "type": "string",
+    "enum": ["pending", "consumed", "expired", "revoked"],
+    "description": "Agent enrollment credential lifecycle."
+  },
+  "sessionStatus": {
+    "type": "string",
+    "enum": ["active", "revoked", "expired"],
+    "description": "Console session/refresh-token lifecycle (IAM-006)."
+  },
+  "identityAuditAction": {
+    "type": "string",
+    "enum": [
+      "login",
+      "login_failed",
+      "mfa_challenge",
+      "mfa_verified",
+      "mfa_failed",
+      "refresh",
+      "logout",
+      "session_revoked",
+      "lockout",
+      "password_change",
+      "user_created",
+      "user_updated",
+      "user_disabled",
+      "role_assigned",
+      "role_revoked",
+      "delegation_granted",
+      "delegation_revoked",
+      "enrollment_issued",
+      "enrollment_consumed",
+      "enrollment_revoked"
+    ],
+    "description": "Identity/access audit event action."
+  },
+  "dataClassification": {
+    "type": "string",
+    "enum": ["public", "internal", "confidential", "restricted"],
+    "description": "Data sensitivity classification (DAT-001)."
+  },
+  "dataLayer": {
+    "type": "string",
+    "enum": ["bronze", "silver", "gold", "audit", "incident", "notification", "config"],
+    "description": "Data layer governed by a retention policy."
+  },
+  "retentionAction": {
+    "type": "string",
+    "enum": ["archive", "delete", "restore", "hold_applied", "hold_released", "export", "redact"],
+    "description": "Retention lifecycle action recorded in the retention action log."
+  },
+  "legalHoldStatus": {
+    "type": "string",
+    "enum": ["active", "released"],
+    "description": "Legal hold record status (DAT-004)."
+  },
+  "archiveStatus": {
+    "type": "string",
+    "enum": ["pending", "in_progress", "completed", "failed", "restored"],
+    "description": "Archive job/manifest status."
+  },
+  "exportStatus": {
+    "type": "string",
+    "enum": ["pending", "running", "completed", "failed", "expired"],
+    "description": "Tenant export bundle status."
+  },
+  "redactionStrategy": {
+    "type": "string",
+    "enum": ["none", "mask", "hash", "remove", "tokenize"],
+    "description": "Evidence redaction strategy (ADR-0021)."
+  },
+  "tenantRegion": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64,
+    "description": "Region/residency identifier for tenant data (e.g. us-east-1, on-prem-site-a). Phase 2+ multi-region."
+  },
+  "checksum": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["algorithm", "value"],
+    "properties": {
+      "algorithm": { "type": "string", "enum": ["sha256", "sha512"] },
+      "value": { "type": "string", "pattern": "^[a-fA-F0-9]{64,128}$" }
+    },
+    "description": "Content integrity checksum for archives/exports/audit chains."
+  }
+  }
+}

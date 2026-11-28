@@ -1,0 +1,26 @@
+{
+  "dlq_version": "1.0.0",
+  "dlq_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "failed_at": "2026-11-26T08:00:00.000Z",
+  "source_stage": "detection",
+  "source_stream": "mdr.gold.detect",
+  "consumer_group": "detection-worker",
+  "failure_category": "detection_error",
+  "error_code": "SILVER_SCHEMA_INVALID",
+  "error_message": "event_time not UTC Z",
+  "attempt": 5,
+  "tenant_id": "tenant-acme-001",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  "original_envelope": {
+    "event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    "tenant_id": "tenant-acme-001"
+  },
+  "original_envelope_ref": "dlq-archive://tenant-acme-001/2026/11/26/0004",
+  "replayable": true,
+  "broker_metadata": {
+    "partition": 3,
+    "offset": 90112,
+    "message_id": "msg-0004"
+  }
+}

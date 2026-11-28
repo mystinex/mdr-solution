@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/config/detection-content-config.schema.json",
+  "title": "DetectionContentConfig",
+  "description": "Common envelope for tenant-scoped, versioned detection-content configuration. Specific config schemas narrow config_type and payload.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config_id", "config_type", "version", "tenant_id", "status", "payload"],
+  "properties": {
+    "config_id": { "$ref": "../../common/definitions.schema.json#/$defs/identifier" },
+    "config_type": {
+      "type": "string",
+      "enum": [
+        "sensitive_accounts",
+        "sensitive_groups",
+        "expected_privileged_accounts",
+        "suspicious_service_conditions",
+        "suspicious_task_conditions",
+        "defender_weakening_criteria"
+      ]
+    },
+    "version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "status": { "$ref": "../../common/definitions.schema.json#/$defs/contentStatus" },
+    "effective_from": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "description": { "type": "string" },
+    "payload": { "type": "object" }
+  }
+}

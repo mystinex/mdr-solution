@@ -1,0 +1,57 @@
+{
+  "report_version": "1.0.0",
+  "report_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "state": "degraded",
+  "uptime_seconds": 86400,
+  "resource_metrics": {
+    "cpu_percent": 4.5,
+    "memory_mb": 96.0,
+    "disk_buffer_mb": 512,
+    "disk_buffer_used_mb": 128,
+    "events_per_second": 250.0
+  },
+  "buffer": {
+    "queued_events": 1200,
+    "dropped_events": 3,
+    "oldest_event_age_seconds": 600
+  },
+  "reported_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001",
+  "collector_status": [
+    {
+      "channel": "Security",
+      "status": "running",
+      "last_event_at": "2026-11-25T12:34:57.100Z",
+      "last_processed_position": "record-884210"
+    },
+    {
+      "channel": "System",
+      "status": "stopped",
+      "last_event_at": null,
+      "last_processed_position": null
+    }
+  ],
+  "clock_drift_ms": 350,
+  "policy_version": "1.2.0",
+  "collection_gaps": [
+    {
+      "started_at": "2026-11-25T12:00:00.000Z",
+      "ended_at": "2026-11-25T12:01:00.000Z",
+      "reason": "System channel restart",
+      "channel": "System"
+    }
+  ],
+  "last_successful_transmission_at": "2026-11-26T07:59:58.000Z",
+  "network_health": {
+    "connected": true,
+    "bandwidth_limited": false,
+    "transmission_failures": 2
+  },
+  "adaptive_behavior": {
+    "mode": "throttled",
+    "reasons": ["high_cpu", "buffer_backlog"]
+  }
+}

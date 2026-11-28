@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/notification-audit-log.schema.json",
+  "title": "NotificationAuditLogEntry",
+  "description": "Immutable, hash-chained notification audit entry covering creation, delivery attempts/status, preference and channel changes. Durable security/audit record separate from operational telemetry.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "audit_version",
+    "audit_id",
+    "tenant_id",
+    "action",
+    "actor",
+    "occurred_at",
+    "entry_hash"
+  ],
+  "properties": {
+    "audit_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "audit_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "notification_id": { "type": ["string", "null"], "format": "uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "action": { "$ref": "../common/definitions.schema.json#/$defs/notificationAuditAction" },
+    "actor": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "occurred_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "detail": { "type": "object", "additionalProperties": true },
+    "prev_hash": { "type": ["string", "null"] },
+    "entry_hash": { "type": "string", "minLength": 1 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/teams-webhook-payload.schema.json",
+  "title": "TeamsWebhookPayload",
+  "description": "Microsoft Teams incoming-webhook payload (MessageCard-style) for MVP incident notifications. Rendered server-side; all incident-derived text is treated as untrusted and must be escaped by the sender.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["payload_version", "type", "title", "summary", "severity", "incident_id"],
+  "properties": {
+    "payload_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "type": { "type": "string", "const": "message" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "text": { "type": ["string", "null"] },
+    "severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_url": { "type": ["string", "null"] },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {
+          "name": { "type": "string" },
+          "value": { "type": "string" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "url"],
+        "properties": {
+          "type": { "type": "string", "const": "openUri" },
+          "title": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    }
+  }
+}

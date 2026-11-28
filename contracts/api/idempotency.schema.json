@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/idempotency.schema.json",
+  "title": "Idempotency",
+  "description": "Idempotency-Key header contract and replayed-outcome representation for mutating Console/Platform API requests. Keys are scoped to {tenant_id} and the operation; Redis SET NX EX (24h TTL) with a PostgreSQL unique backstop. A replay returns the stored outcome without repeating the side effect.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["idempotency_version", "tenant_id", "operation", "idempotency_key", "request_hash", "status"],
+  "properties": {
+    "idempotency_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "operation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical operation identifier, e.g. incident.update, detection_content.activate."
+    },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" },
+    "request_hash": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Hash of the canonical request body; mismatch on replay returns 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["reserved", "completed", "failed"],
+      "description": "Reservation lifecycle: reserved while in-flight, completed/failed once an outcome is stored."
+    },
+    "stored_response_status": {
+      "type": ["integer", "null"],
+      "minimum": 100,
+      "maximum": 599,
+      "description": "HTTP status of the stored outcome for replay."
+    },
+    "stored_response_body": {
+      "type": ["object", "null"],
+      "description": "Stored response body returned verbatim on replay."
+    },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "expires_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "replayed": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this response was served from a stored outcome rather than a fresh execution."
+    }
+  }
+}

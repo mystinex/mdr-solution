@@ -1,0 +1,19 @@
+{
+  "correlation_template_id": "CT-BRUTEFORCE",
+  "version": "1.0.0",
+  "status": "active",
+  "mode": "threshold",
+  "group_by_keys": [
+    "tenant_id",
+    "account"
+  ],
+  "window_seconds": 300,
+  "completion_policy": "immediate_on_threshold",
+  "required_patterns": [
+    {
+      "pattern_template_id": "PT-LOGON-002",
+      "min_count": 5
+    }
+  ],
+  "severity_id": 4
+}

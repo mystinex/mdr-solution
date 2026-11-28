@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-ack.schema.json",
+  "title": "AgentAck",
+  "description": "Agent acknowledgement for a delivered batch/frame. Supports an overall accepted/rejected/retry outcome plus per-item accepted, rejected and retryable lists to drive at-least-once delivery, exponential backoff, and DLQ routing.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-28",
+  "x-changelog": [
+    "0.2.0 (2026-11-27): Non-breaking additive - added accepted_items, rejected_items and retryable_items per-item outcome lists (with failure_class, retry_after_seconds and dlq_ref) per agent architecture batch-ack requirement."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ack_version",
+    "ack_id",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "acked_message_id",
+    "status",
+    "acked_at",
+    "trace_id"
+  ],
+  "properties": {
+    "ack_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "ack_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "acked_message_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "acked_idempotency_key": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["accepted", "rejected", "retry"] },
+    "batch_size": { "type": ["integer", "null"], "minimum": 0 },
+    "accepted_items": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" },
+      "description": "Items durably persisted and eligible for buffer eviction."
+    },
+    "rejected_items": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" },
+      "description": "Permanently failed items routed to DLQ; must not be retried."
+    },
+    "retryable_items": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/ackItem" },
+      "description": "Transiently failed items to retry with exponential backoff/jitter."
+    },
+    "reason": { "type": ["string", "null"] },
+    "retry_after_seconds": { "type": ["integer", "null"], "minimum": 0 },
+    "acked_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

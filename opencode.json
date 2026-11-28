@@ -1,0 +1,69 @@
+{
+  "$schema": "https://opencode.ai",
+  "instructions": [
+    "common_project_rules.md"
+  ],
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 20000
+    }
+  },
+  "agents": {
+    "plan": {
+      "description": "Planning and architecture orchestrator",
+      "model": "opencode/beam-free"
+    },
+    "build": {
+      "description": "Coding, bug fixing, and testing orchestrator",
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "compaction": {
+      "model": "opencode/inkling-2-small-free"
+    },
+    "ui": {
+      "description": "Frontend work and UI screenshot inspection",
+      "mode": "all",
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "review": {
+      "description": "Code review and diff auditing",
+      "mode": "all",
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "mdr-architect": {
+      "model": "opencode/beam-free"
+    },
+    "mdr-contract": {
+      "model": "opencode/beam-free"
+    },
+    "backend-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "frontend-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "rag-architect": {
+      "model": "opencode/beam-free"
+    },
+    "rag-backend-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "rag-evaluation-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "unit-test-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "integration-test-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "cicd-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "windows-endpoint-agent": {
+    "model": "opencode/deepseek-v4.1-flash-free"
+   }
+  }
+}

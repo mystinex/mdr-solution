@@ -1,0 +1,9 @@
+{
+  "kb_version": "1.0.0",
+  "attck_data_version": "v15.1",
+  "embedding_model": "text-embedding-3-small",
+  "embedding_dimensions": 1536,
+  "index_name": "mitre-attack-v15",
+  "built_at": "2026-11-26T08:00:00.000Z",
+  "status": "draft"
+}

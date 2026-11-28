@@ -1,0 +1,7 @@
+{
+  "response_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "next_cursor": null,
+  "has_more": "yes",
+  "items": []
+}

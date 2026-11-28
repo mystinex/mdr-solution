@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/evidence-dedup.schema.json",
+  "title": "RiskEvidenceDedup",
+  "description": "Deterministic deduplication state for risk evidence within a bounded window. Prevents duplicate findings/evidence from inflating risk. Tenant-isolated; TTL-bounded and idempotent.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dedup_version",
+    "dedup_key",
+    "tenant_id",
+    "count",
+    "window_seconds",
+    "first_seen",
+    "last_seen",
+    "expires_at",
+    "config_version"
+  ],
+  "properties": {
+    "dedup_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "dedup_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deterministic key, e.g. hash(tenant_id + threat_key + classification_category + device_id)."
+    },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "threat_key": { "type": ["string", "null"] },
+    "classification_category": {
+      "type": ["string", "null"],
+      "enum": ["mitre_attack", "policy_violation", "health", "operational", "anomaly", null]
+    },
+    "device_id": { "type": ["string", "null"] },
+    "finding_ids": {
+      "type": "array",
+      "items": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" }
+    },
+    "event_ids": {
+      "type": "array",
+      "items": { "$ref": "../../common/definitions.schema.json#/$defs/uuid" }
+    },
+    "count": { "type": "integer", "minimum": 1 },
+    "window_seconds": { "type": "integer", "minimum": 1 },
+    "first_seen": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "last_seen": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "expires_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "config_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "notes": { "type": "object", "additionalProperties": true }
+  }
+}

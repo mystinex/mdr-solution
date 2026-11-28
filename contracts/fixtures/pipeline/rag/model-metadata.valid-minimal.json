@@ -1,0 +1,5 @@
+{
+  "provider": "openai",
+  "model_id": "gpt-4o-mini",
+  "model_version": "2026-01"
+}

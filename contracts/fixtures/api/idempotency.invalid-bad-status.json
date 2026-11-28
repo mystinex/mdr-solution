@@ -1,0 +1,8 @@
+{
+  "idempotency_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "operation": "incident.update",
+  "idempotency_key": "idem-abc-123",
+  "request_hash": "sha256:deadbeef",
+  "status": "done"
+}

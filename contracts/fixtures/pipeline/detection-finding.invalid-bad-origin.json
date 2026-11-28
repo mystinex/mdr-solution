@@ -1,0 +1,28 @@
+{
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "event_ids": [
+    "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+  ],
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-finding-3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "origin_type": "manual",
+  "detection_confidence": 0.7,
+  "severity_id": 3,
+  "rule_refs": [
+    {
+      "stage": "pattern_template",
+      "id": "PT-LOGON-001",
+      "version": "1.0.0"
+    }
+  ],
+  "evidence_refs": [
+    {
+      "gold_event_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+    }
+  ],
+  "detected_at": "2026-11-25T12:34:57.001Z",
+  "pipeline_context": {}
+}

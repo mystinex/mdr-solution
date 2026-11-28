@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/agent/agent-registration-response.schema.json",
+  "title": "AgentRegistrationResponse",
+  "description": "Result of agent enrollment with assigned agent_id/device_id, a credential reference (never the raw secret), and initial policy/heartbeat parameters.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "response_version",
+    "request_id",
+    "tenant_id",
+    "agent_id",
+    "device_id",
+    "status",
+    "issued_at",
+    "trace_id"
+  ],
+  "properties": {
+    "response_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "agent_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "device_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "status": {
+      "type": "string",
+      "enum": ["registered", "already_registered", "pending_approval", "rejected"]
+    },
+    "issued_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "credential": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "credential_type": { "type": "string", "enum": ["mtls_cert", "bearer_token"] },
+        "credential_ref": { "type": "string", "minLength": 1 },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "policy_version": { "type": ["string", "null"] },
+    "heartbeat_interval_seconds": { "type": ["integer", "null"], "minimum": 1 },
+    "rejection_reason": { "type": ["string", "null"] },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }
+  }
+}

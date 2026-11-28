@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/error-envelope.schema.json",
+  "title": "ErrorEnvelope",
+  "description": "Standard synchronous API error envelope returned by all Console/Platform API endpoints and boundary validators. Stable machine code, human message, trace id, and optional field-level details. Never leaks internals, secrets, tokens or cross-tenant existence.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "message", "trace_id", "details"],
+  "properties": {
+    "error_code": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Machine-readable slug, e.g. SCHEMA_VALIDATION_FAILED, UNAUTHORIZED, CROSS_TENANT_DENIED, CONFLICT, RATE_LIMITED."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable description safe for display; never contains stack traces or secrets."
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "details": {
+      "type": "array",
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/errorDetail" },
+      "description": "Field-level validation/conflict details; empty array when none."
+    },
+    "retry_after_seconds": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Present for rate-limited (429) responses; seconds until retry is permitted."
+    },
+    "current_version": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Present for optimistic-concurrency conflicts (409); the current resource version."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "error_code": "RATE_LIMITED",
+  "message": "Per-tenant request quota exceeded.",
+  "trace_id": "0123456789abcdef0123456789abcdef",
+  "details": [],
+  "retry_after_seconds": 12,
+  "current_version": null
+}

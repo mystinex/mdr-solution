@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/config/suspicious-task-conditions.schema.json",
+  "title": "SuspiciousTaskConditionsConfig",
+  "description": "Conditions that mark a scheduled-task create/change as suspicious (DET-S-029, DET-S-030, DET-S-032, DET-S-033).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.1.0",
+  "allOf": [
+    { "$ref": "detection-content-config.schema.json" },
+    {
+      "properties": {
+        "config_type": { "const": "suspicious_task_conditions" },
+        "payload": { "$ref": "#/$defs/SuspiciousTaskConditionsPayload" }
+      }
+    }
+  ],
+  "$defs": {
+    "SuspiciousTaskConditionsPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match_mode", "conditions"],
+      "properties": {
+        "match_mode": { "type": "string", "enum": ["any", "all"] },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "../../common/definitions.schema.json#/$defs/predicateLeaf" }
+        },
+        "allowlists": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

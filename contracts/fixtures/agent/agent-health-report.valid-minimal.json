@@ -1,0 +1,13 @@
+{
+  "report_version": "1.0.0",
+  "report_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "agent_id": "agent-win-0001",
+  "device_id": "win-endpoint-0001",
+  "state": "online",
+  "uptime_seconds": 3600,
+  "resource_metrics": {},
+  "buffer": {},
+  "reported_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

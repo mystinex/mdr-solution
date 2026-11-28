@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/pipeline/risk/tenant-isolation-filter.schema.json",
+  "title": "TenantIsolationFilter",
+  "description": "Structured filter enforcing tenant isolation and knowledge visibility for risk dedup and RAG retrieval queries. require_tenant_match is an invariant (must be true) so cross-tenant data can never be retrieved.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "filter_version",
+    "tenant_id",
+    "require_tenant_match",
+    "applied_at"
+  ],
+  "properties": {
+    "filter_version": { "$ref": "../../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
+    "require_tenant_match": {
+      "type": "boolean",
+      "const": true,
+      "description": "Invariant: cross-tenant retrieval is forbidden."
+    },
+    "allowed_visibilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "../../common/definitions.schema.json#/$defs/knowledgeVisibility" }
+    },
+    "additional_filters": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional additional metadata filters (e.g. tactic_id, platform)."
+    },
+    "applied_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
+  }
+}

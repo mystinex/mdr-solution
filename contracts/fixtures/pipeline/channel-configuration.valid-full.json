@@ -1,0 +1,15 @@
+{
+  "channel_config_version": "1.0.0",
+  "channel_config_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "tenant_id": "tenant-acme-001",
+  "channel": "teams",
+  "enabled": true,
+  "destination": "soc-ops-channel",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "secret_ref": "secret://tenant-acme-001/teams-webhook",
+  "retry_policy": {
+    "max_attempts": 5,
+    "backoff_seconds": 30
+  },
+  "volume_throttle_ref": "cfg-throttle-001"
+}

@@ -8,10 +8,13 @@
     "license": { "name": "Proprietary" }
   },
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.2.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.5.0",
+  "x-contract-date": "2026-11-30",
   "x-changelog": [
-    "0.2.0 (2026-11-28): Non-breaking additive - added incident device/user/time-range filters, incident audit-history endpoint, notification catch-up endpoint, and detection-content import/export endpoints to close API-002/003/005/009 and NTF-008 gaps."
+    "0.5.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). BREAKING (preferences) - GET/PUT /api/v1/admin/notifications now use the tenant-scoped notification-preferences contract (NTF-003 AC2, NTF Notification Architecture 7.3); also reflects required notification risk_score/severity, delivery-status incident_id/recipient, and channel-configuration recipients[]/is_default/created_by/updated_by.",
+    "0.4.0 (2026-11-30): Non-breaking additive - notification write surface (plan gap O.1): PUT /api/v1/admin/notifications, POST /api/v1/notifications, POST /api/v1/admin/notifications/test, GET/POST /api/v1/admin/notification-channels, PUT /api/v1/admin/notification-channels/{channel_config_id}.",
+    "0.3.0 (2026-11-30): Non-breaking additive - added POST /api/v1/incidents/{incident_id}/mitre-attributions with request/response schemas for audited retroactive MITRE technique attribution (INC-009).",
+    "0.2.0 (2026-11-28): Non-breaking additive - added incident device/user/time-range filters, incident audit-history endpoint, notification catch-up endpoint, and detection-content import/export endpoints to close API-002/003/005/009 and NTF-004 delivery-status visibility gaps."
   ],
   "servers": [
     { "url": "https://mdr.local", "description": "MVP single-host deployment" }
@@ -221,6 +224,29 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/incidents/{incident_id}/mitre-attributions": {
+      "post": {
+        "tags": ["Incidents"],
+        "operationId": "attachRetroactiveMitreAttribution",
+        "summary": "Attach confirmed MITRE ATT&CK techniques retroactively (audited)",
+        "description": "Records analyst-confirmed ATT&CK technique tags on an incident, preserving the original automated classification in history and appending an immutable audit entry (INC-009). Idempotent and optimistic-concurrency controlled.",
+        "parameters": [
+          { "$ref": "#/components/parameters/IncidentId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/IfMatch" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "./retroactive-mitre-attribution-request.schema.json" } } } },
+        "responses": {
+          "200": { "description": "Attribution recorded; updated incident and audit entry returned", "content": { "application/json": { "schema": { "$ref": "./retroactive-mitre-attribution-response.schema.json" } } } },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -469,6 +495,22 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
+      },
+      "put": {
+        "tags": ["Admin"],
+        "operationId": "updateNotificationPreferences",
+        "summary": "Update tenant notification preferences (audited)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "../pipeline/notification-preferences.schema.json" } } }
+        },
+        "responses": {
+          "200": { "description": "Updated notification preferences", "content": { "application/json": { "schema": { "$ref": "../pipeline/notification-preferences.schema.json" } } } },
+          "400": { "description": "Invalid preferences" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/api/v1/notifications": {
@@ -480,7 +522,7 @@
           { "$ref": "#/components/parameters/Limit" },
           { "$ref": "#/components/parameters/Cursor" },
           { "name": "incident_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
-          { "name": "catch_up", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "When true, return notifications after the supplied cursor for reconnection catch-up (API-005, NTF-008)." },
+          { "name": "catch_up", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "When true, return notifications after the supplied cursor for reconnection catch-up (API-005, NTF-004 AC-3)." },
           { "name": "status", "in": "query", "schema": { "$ref": "../common/definitions.schema.json#/$defs/notificationStatus" } }
         ],
         "responses": {
@@ -488,6 +530,93 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "tags": ["Notifications"],
+        "operationId": "dispatchNotification",
+        "summary": "Dispatch an incident notification through a configured channel (non-blocking)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "./notification-dispatch-request.schema.json" } } }
+        },
+        "responses": {
+          "202": { "description": "Notification accepted for delivery", "content": { "application/json": { "schema": { "$ref": "../pipeline/notification.schema.json" } } } },
+          "400": { "description": "Invalid dispatch request" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/admin/notifications/test": {
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "sendTestNotification",
+        "summary": "Send a test notification for a configured channel (audited)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "./notification-test-request.schema.json" } } }
+        },
+        "responses": {
+          "202": { "description": "Test notification recorded", "content": { "application/json": { "schema": { "$ref": "../pipeline/notification.schema.json" } } } },
+          "400": { "description": "Invalid test request" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-channels": {
+      "get": {
+        "tags": ["Admin"],
+        "operationId": "listNotificationChannels",
+        "summary": "List tenant notification channel configurations",
+        "responses": {
+          "200": { "description": "Channel configurations", "content": { "application/json": { "schema": { "$ref": "./channel-configuration-list-response.schema.json" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "operationId": "createNotificationChannel",
+        "summary": "Create a tenant notification channel configuration (secret_ref only)",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "../pipeline/channel-configuration.schema.json" } } }
+        },
+        "responses": {
+          "201": { "description": "Channel configuration created", "content": { "application/json": { "schema": { "$ref": "../pipeline/channel-configuration.schema.json" } } } },
+          "400": { "description": "Invalid channel configuration" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/v1/admin/notification-channels/{channel_config_id}": {
+      "put": {
+        "tags": ["Admin"],
+        "operationId": "updateNotificationChannel",
+        "summary": "Update or disable a tenant notification channel configuration",
+        "parameters": [
+          { "name": "channel_config_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "$ref": "#/components/parameters/IfMatch" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "../pipeline/channel-configuration.schema.json" } } }
+        },
+        "responses": {
+          "200": { "description": "Channel configuration updated", "content": { "application/json": { "schema": { "$ref": "../pipeline/channel-configuration.schema.json" } } } },
+          "400": { "description": "Invalid channel configuration" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "Channel configuration not found" }
         }
       }
     },

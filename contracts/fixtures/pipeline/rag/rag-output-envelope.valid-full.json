@@ -46,6 +46,7 @@
   "generated_at": "2026-11-26T08:00:00.000Z",
   "trace_id": "trace-0000000000000001",
   "classification_category": "mitre_attack",
+  "classification_reason": "Brute-force pattern accepted as T1110 based on 4624/4625 evidence.",
   "techniques": [
     {
       "technique_id": "T1110",

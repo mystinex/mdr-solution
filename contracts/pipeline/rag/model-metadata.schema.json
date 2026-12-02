@@ -4,8 +4,8 @@
   "title": "RagModelMetadata",
   "description": "Non-authoritative metadata about the LLM used for RAG generation (provider, model, sampling, latency). Recorded for traceability and reproducibility; never used to compute risk.",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-30",
   "type": "object",
   "additionalProperties": false,
   "required": ["provider", "model_id", "model_version"],
@@ -18,6 +18,9 @@
     "temperature": { "type": ["number", "null"], "minimum": 0 },
     "max_tokens": { "type": ["integer", "null"], "minimum": 1 },
     "inference_time_ms": { "type": ["integer", "null"], "minimum": 0 },
+    "tokens_used": { "type": ["integer", "null"], "minimum": 0 },
+    "token_budget": { "type": ["integer", "null"], "minimum": 1 },
+    "timeout_seconds": { "type": ["number", "null"], "minimum": 0 },
     "generated_at": { "$ref": "../../common/definitions.schema.json#/$defs/utcTimestamp" }
   }
 }

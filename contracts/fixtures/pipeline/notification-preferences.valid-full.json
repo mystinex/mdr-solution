@@ -1,20 +1,41 @@
 {
   "preferences_version": "1.0.0",
-  "preferences_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "preference_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
   "tenant_id": "tenant-acme-001",
-  "user_id": "analyst-01",
-  "channel": "teams",
-  "enabled": true,
-  "min_severity": "High",
-  "updated_at": "2026-11-26T08:00:00.000Z",
-  "event_types": [
-    "incident_created",
-    "status_change"
-  ],
-  "quiet_hours": {
-    "start": "22:00",
-    "end": "06:00",
-    "timezone": "UTC"
+  "severity_filters": {
+    "Unknown": false,
+    "Informational": false,
+    "Low": false,
+    "Medium": true,
+    "High": true,
+    "Critical": true,
+    "Fatal": true,
+    "Other": false
   },
-  "inherit_from_tenant": false
+  "channel_filters": {
+    "teams": true,
+    "email": false,
+    "slack": false
+  },
+  "recipients": [
+    {
+      "recipient_id": "recipient-soc-01",
+      "address": "soc-team@acme.test",
+      "role": "soc_analyst",
+      "enabled": true,
+      "created_by": "admin-01",
+      "created_at": "2026-11-20T10:00:00.000Z"
+    },
+    {
+      "recipient_id": "recipient-lead-02",
+      "address": "soc-lead@acme.test",
+      "role": "tenant_admin",
+      "enabled": false,
+      "created_by": "admin-01",
+      "created_at": "2026-11-21T11:30:00.000Z"
+    }
+  ],
+  "updated_by": "admin-02",
+  "updated_at": "2026-11-26T08:00:00.000Z",
+  "created_at": "2026-11-20T10:00:00.000Z"
 }

@@ -1,0 +1,18 @@
+{
+  "config_id": "cfg-sensitive-accounts-001",
+  "config_type": "sensitive_accounts",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "effective_from": "2026-11-25T12:34:56.789Z",
+  "description": "Tier-0 administrative accounts.",
+  "payload": {
+    "accounts": [
+      {
+        "match_type": "sid",
+        "value": "S-1-5-21-100-500",
+        "domain": "ACME"
+      }
+    ]
+  }
+}

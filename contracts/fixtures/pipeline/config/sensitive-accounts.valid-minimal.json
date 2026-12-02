@@ -1,0 +1,15 @@
+{
+  "config_id": "cfg-sensitive-accounts-002",
+  "config_type": "sensitive_accounts",
+  "version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "status": "active",
+  "payload": {
+    "accounts": [
+      {
+        "match_type": "name",
+        "value": "Administrator"
+      }
+    ]
+  }
+}

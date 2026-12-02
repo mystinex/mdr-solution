@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/channel-configuration-list-response.schema.json",
+  "title": "ChannelConfigurationListResponse",
+  "description": "Tenant-scoped list of notification channel configurations (NTF-006). Secrets are referenced via secret_ref and never returned inline.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-30",
+  "x-changelog": [
+    "0.1.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). New - channel configuration read surface (plan gap O.1, NTF-006)."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["response_version", "tenant_id", "items"],
+  "properties": {
+    "response_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "../pipeline/channel-configuration.schema.json" }
+    }
+  }
+}

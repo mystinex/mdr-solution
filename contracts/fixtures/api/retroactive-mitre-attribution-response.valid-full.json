@@ -1,0 +1,91 @@
+{
+  "attribution": {
+    "attribution_version": "1.0.0",
+    "attribution_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3320",
+    "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+    "tenant_id": "tenant-acme-001",
+    "technique_ids": [
+      "T1059.001",
+      "T1543.003"
+    ],
+    "previous_classification": "operational",
+    "new_classification": "mitre_attack",
+    "attached_by": "analyst-01",
+    "attached_at": "2026-11-26T08:05:00.000Z",
+    "rationale": "PowerShell script execution and service creation confirm execution and persistence.",
+    "audit_ref": "audit://incident/3f2504e0-4f89-41d3-9a0c-0305e82c3330"
+  },
+  "incident": {
+    "incident_version": "1.0.0",
+    "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+    "tenant_id": "tenant-acme-001",
+    "status": "investigating",
+    "title": "Suspicious PowerShell and service creation",
+    "description": "Initially classified as operational; analyst confirmed malicious behavior.",
+    "severity": "High",
+    "severity_id": 4,
+    "risk_score": 82.5,
+    "origin_type": "correlated_sequence",
+    "classification_category": "mitre_attack",
+    "classification_reason": "Analyst-confirmed T1059.001 and T1543.003.",
+    "finding_ids": [
+      "3f2504e0-4f89-41d3-9a0c-0305e82c3303"
+    ],
+    "finding_count": 1,
+    "primary_device_id": "win-endpoint-0001",
+    "agent_ids": [
+      "agent-win-0001"
+    ],
+    "assignee": "analyst-01",
+    "rag_suggested_techniques": [
+      {
+        "technique_id": "T1059.001",
+        "name": "PowerShell",
+        "tactic": "TA0002",
+        "confidence": 0.6,
+        "knowledge_ref": "attack-T1059.001#1"
+      }
+    ],
+    "confirmed_mitre_techniques": [
+      {
+        "technique_id": "T1059.001",
+        "name": "PowerShell",
+        "attached_by": "analyst-01",
+        "attached_at_utc": "2026-11-26T08:05:00.000Z",
+        "rationale": "Script content confirms PowerShell execution.",
+        "audit_entry_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3330"
+      },
+      {
+        "technique_id": "T1543.003",
+        "name": "Windows Service",
+        "attached_by": "analyst-01",
+        "attached_at_utc": "2026-11-26T08:05:00.000Z",
+        "rationale": "Service creation confirms persistence.",
+        "audit_entry_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3330"
+      }
+    ],
+    "first_seen": "2026-11-25T12:34:56.789Z",
+    "last_seen": "2026-11-25T12:34:57.100Z",
+    "created_at": "2026-11-26T08:00:00.000Z",
+    "updated_at": "2026-11-26T08:05:00.000Z",
+    "trace_id": "trace-0000000000000002",
+    "idempotency_key": "idem-incident-3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+    "false_positive": false,
+    "consolidation_policy_version": "1.0.0"
+  },
+  "audit_entry": {
+    "audit_version": "1.0.0",
+    "audit_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3330",
+    "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+    "tenant_id": "tenant-acme-001",
+    "action": "retroactive_mitre_tag",
+    "actor": "analyst-01",
+    "occurred_at": "2026-11-26T08:05:00.000Z",
+    "from_value": "operational",
+    "to_value": "mitre_attack",
+    "reason": "PowerShell script execution and service creation confirm execution and persistence.",
+    "prev_hash": "sha256:aaa111",
+    "entry_hash": "sha256:ccc333",
+    "trace_id": "trace-0000000000000002"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.0.0",
+  "contract_version": "1.2.0",
   "redis_version": "7",
   "key_prefix": "mdr",
   "policies": {
@@ -53,6 +53,39 @@
       "pattern": "tenant:{tenant_id}:cfg:{resource}:{version}",
       "data_type": "string",
       "purpose": "Hot cache of resolved detection content/config versions.",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 300,
+      "atomic_operations": ["getex", "set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "notification_dedup",
+      "pattern": "tenant:{tenant_id}:notif:dedup:{incident_id}:{channel}:{recipient}",
+      "data_type": "string",
+      "purpose": "Duplicate suppression per incident event + channel + recipient within the 15-minute window (NTF-005 AC-2, ADR-0015 Decision 4).",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 900,
+      "atomic_operations": ["set_nx_ex"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "notification_throttle",
+      "pattern": "tenant:{tenant_id}:notif:throttle:{channel}:{recipient}:{window}",
+      "data_type": "string",
+      "purpose": "Per-recipient/channel volume counters for the hourly throttle (NTF-005 AC-3, ADR-0015 Decision 5).",
+      "durability": "ephemeral",
+      "tenant_scoped": true,
+      "ttl_seconds": 3600,
+      "atomic_operations": ["incr_expire"],
+      "phase": "phase_1_mvp"
+    },
+    {
+      "name": "notification_preference_cache",
+      "pattern": "tenant:{tenant_id}:notif:pref:{channel}",
+      "data_type": "string",
+      "purpose": "Short-lived cache of resolved tenant-scoped notification preferences per channel (NTF-003).",
       "durability": "ephemeral",
       "tenant_scoped": true,
       "ttl_seconds": 300,

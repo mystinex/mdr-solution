@@ -6,5 +6,7 @@
   "action": "delivery_attempt",
   "actor": "notifier",
   "occurred_at": "2026-11-26T08:00:00.000Z",
+  "before_hash": "sha256:aaa111",
+  "after_hash": "sha256:bbb222",
   "entry_hash": "sha256:ccc333"
 }

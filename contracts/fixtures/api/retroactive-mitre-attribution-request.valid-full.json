@@ -1,0 +1,15 @@
+{
+  "request_version": "1.0.0",
+  "request_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3310",
+  "incident_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3304",
+  "tenant_id": "tenant-acme-001",
+  "technique_ids": [
+    "T1059.001",
+    "T1543.003"
+  ],
+  "rationale": "PowerShell script execution and service creation confirm execution and persistence.",
+  "actor": "analyst-01",
+  "expected_updated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000002",
+  "idempotency_key": "idem-mitre-3f2504e0-4f89-41d3-9a0c-0305e82c3310"
+}

@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mdr.local/contracts/pipeline/rag/rag-retrieval-response.schema.json",
   "title": "RagRetrievalResponse",
-  "description": "Hybrid-retrieval result containing ranked, cited ATT&CK knowledge chunks for a RagRetrievalRequest. Status distinguishes ok/no_results/unavailable/timeout so callers degrade gracefully without blocking detection.",
+  "description": "Hybrid-retrieval result containing ranked, cited ATT&CK knowledge chunks for a RagRetrievalRequest. Status distinguishes ok/no_results/degraded/unavailable/timeout so callers degrade gracefully without blocking detection. degraded = partial result (e.g. reranker failure or vector/embedding error fell back to lexical-only BM25); map to enrichmentStatus degraded. Status mapping: ok->completed, no_results->completed (with missing_evidence), degraded->degraded, unavailable->unavailable, timeout->timeout.",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-30",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,7 @@
     "tenant_id": { "$ref": "../../common/definitions.schema.json#/$defs/tenantId" },
     "status": {
       "type": "string",
-      "enum": ["ok", "no_results", "unavailable", "timeout"]
+      "enum": ["ok", "no_results", "degraded", "unavailable", "timeout"]
     },
     "citations": {
       "type": "array",

@@ -8,6 +8,7 @@
   "filters": {
     "tenant_id": "tenant-acme-001",
     "require_tenant_match": true,
+    "os_type": "windows",
     "allowed_visibilities": [
       "public",
       "tenant"

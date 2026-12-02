@@ -1,10 +1,21 @@
 {
   "preferences_version": "1.0.0",
-  "preferences_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "preference_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
   "tenant_id": "tenant-acme-001",
-  "user_id": "analyst-01",
-  "channel": "teams",
-  "enabled": true,
-  "min_severity": "High",
+  "severity_filters": {
+    "High": true,
+    "Critical": true
+  },
+  "channel_filters": {
+    "teams": true
+  },
+  "recipients": [
+    {
+      "recipient_id": "recipient-soc-01",
+      "address": "soc-team@acme.test",
+      "enabled": true
+    }
+  ],
+  "updated_by": "admin-01",
   "updated_at": "2026-11-26T08:00:00.000Z"
 }

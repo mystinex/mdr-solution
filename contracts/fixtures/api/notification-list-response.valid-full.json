@@ -12,6 +12,7 @@
       "channel": "teams",
       "status": "delivered",
       "severity": "High",
+      "risk_score": 72.5,
       "title": "Suspicious service creation detected",
       "message": "Incident INC-2026-0042 requires review.",
       "recipient": "soc-team@acme.test",

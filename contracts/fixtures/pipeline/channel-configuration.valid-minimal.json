@@ -5,5 +5,11 @@
   "channel": "teams",
   "enabled": true,
   "destination": "soc-ops-channel",
+  "recipients": [
+    {
+      "recipient_id": "recipient-soc-01",
+      "address": "soc-team@acme.test"
+    }
+  ],
   "updated_at": "2026-11-26T08:00:00.000Z"
 }

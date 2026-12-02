@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/retroactive-mitre-attribution-response.schema.json",
+  "title": "RetroactiveMitreAttributionResponse",
+  "description": "Result of a retroactive MITRE technique attribution: the recorded attribution, the updated incident with additive confirmed_mitre_techniques, and the immutable hash-chained audit entry (INC-009).",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-30",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["attribution", "incident", "audit_entry"],
+  "properties": {
+    "attribution": { "$ref": "../pipeline/retroactive-mitre-attribution.schema.json" },
+    "incident": { "$ref": "../pipeline/incident.schema.json" },
+    "audit_entry": { "$ref": "../pipeline/incident-audit-log.schema.json" }
+  }
+}

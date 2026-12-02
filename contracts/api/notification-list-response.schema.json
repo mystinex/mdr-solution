@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mdr.local/contracts/api/notification-list-response.schema.json",
   "title": "NotificationListResponse",
-  "description": "Tenant-scoped notification history / HTTP catch-up response (NTF-008, API-005). Cursor-paginated newest-after-cursor ordering; items are canonical Notification objects.",
+  "description": "Tenant-scoped notification history / HTTP catch-up response (NTF-004 AC-3, API-005). Cursor-paginated newest-after-cursor ordering; items are canonical Notification objects.",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
   "x-contract-version": "0.1.0",
   "x-contract-date": "2026-11-28",

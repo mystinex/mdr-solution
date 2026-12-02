@@ -2,10 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mdr.local/contracts/pipeline/channel-configuration.schema.json",
   "title": "NotificationChannelConfiguration",
-  "description": "Tenant-scoped notification channel configuration. Secrets (webhook URLs/tokens) are referenced via secret_ref and never stored inline. MVP supports Teams only.",
+  "description": "Tenant-scoped notification channel configuration. Secrets (webhook URLs/tokens) are referenced via secret_ref and never stored inline. MVP supports Teams only (NTF-006; NTF Notification Architecture 7.4).",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-30",
+  "x-changelog": [
+    "0.2.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). Additive - added recipients[], is_default, created_by, updated_by and created_at per NTF-006 and NTF Notification Architecture 7.4.",
+    "0.1.0 (2026-11-28): Initial channel-configuration contract."
+  ],
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +19,7 @@
     "channel",
     "enabled",
     "destination",
+    "recipients",
     "updated_at"
   ],
   "properties": {
@@ -23,6 +28,7 @@
     "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
     "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
     "enabled": { "type": "boolean" },
+    "is_default": { "type": "boolean", "default": false },
     "destination": {
       "type": "string",
       "minLength": 1,
@@ -31,6 +37,20 @@
     "secret_ref": {
       "type": ["string", "null"],
       "description": "Reference to a secret manager entry; never the secret value."
+    },
+    "recipients": {
+      "type": "array",
+      "description": "Tenant-authorized recipients for this channel (NTF-006 AC1).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["recipient_id", "address"],
+        "properties": {
+          "recipient_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "address": { "type": "string", "minLength": 1, "maxLength": 512 }
+        }
+      }
     },
     "retry_policy": {
       "type": "object",
@@ -41,6 +61,9 @@
       }
     },
     "volume_throttle_ref": { "type": ["string", "null"] },
+    "created_by": { "type": "string", "maxLength": 128 },
+    "updated_by": { "type": "string", "maxLength": 128 },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
     "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
   }
 }

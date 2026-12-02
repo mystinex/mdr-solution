@@ -11,5 +11,7 @@
   "citations": [],
   "kb_version": "1.0.0",
   "generated_at": "2026-11-26T08:00:00.000Z",
-  "trace_id": "trace-0000000000000001"
+  "trace_id": "trace-0000000000000001",
+  "classification_category": "operational",
+  "classification_reason": "No ATT&CK technique matched; explicit non-MITRE classification (MIT-007)."
 }

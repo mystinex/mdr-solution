@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/notification-dispatch-request.schema.json",
+  "title": "NotificationDispatchRequest",
+  "description": "Console/API request to dispatch a notification for an incident through a configured channel (NTF-001, NTF-005). Delivery is non-blocking; the response reflects the recorded Notification, not a guarantee of delivery.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-30",
+  "x-changelog": [
+    "0.1.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). New - write surface for notification dispatch (plan gap O.1)."
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version",
+    "tenant_id",
+    "incident_id",
+    "channel",
+    "severity",
+    "title",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
+    "severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "message": { "type": ["string", "null"], "maxLength": 4096 },
+    "recipient": { "type": ["string", "null"], "maxLength": 512 },
+    "template_id": { "type": ["string", "null"], "maxLength": 128 },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

@@ -11,6 +11,7 @@
   "trace_id": "trace-0000000000000001",
   "idempotency_key": "idem-notif-3f2504e0-4f89-41d3-9a0c-0305e82c3306",
   "severity": "High",
+  "risk_score": 72.5,
   "title": "New High incident",
   "message": "Brute force incident created.",
   "recipient": "soc-team",

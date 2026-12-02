@@ -4,8 +4,8 @@
   "title": "RagRetrievalRequest",
   "description": "Query-time hybrid-retrieval request from the enrichment stage to the MITRE RAG service. Tenant-isolated (require_tenant_match=true) and non-blocking; a failure/timeout must not block detection or risk scoring.",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.2.0",
+  "x-contract-date": "2026-11-30",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -42,7 +42,8 @@
           "minItems": 1,
           "items": { "$ref": "../../common/definitions.schema.json#/$defs/knowledgeVisibility" }
         },
-        "additional_filters": { "type": "object", "additionalProperties": true }
+        "additional_filters": { "type": "object", "additionalProperties": true },
+        "os_type": { "type": "string", "minLength": 1, "description": "OS scope filter (e.g. windows for MVP; linux/macos Phase 2+)." }
       }
     },
     "top_k": { "type": "integer", "minimum": 1 },

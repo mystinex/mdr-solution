@@ -2,44 +2,81 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mdr.local/contracts/pipeline/notification-preferences.schema.json",
   "title": "NotificationPreferences",
-  "description": "Per-user, per-tenant notification preferences (channel enablement, minimum severity, event types, quiet hours). Preferences may inherit from tenant defaults.",
+  "description": "Tenant-scoped notification preferences (severity filters, channel filters, recipient list). One preference set per tenant, managed by authorized users and recorded in the notification audit log (NTF-003 AC2, NTF-006, NTF Notification Architecture 7.3).",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "1.0.0",
+  "x-contract-date": "2026-11-30",
+  "x-changelog": [
+    "1.0.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). BREAKING - replaced the per-user preference model (user_id/channel/enabled/min_severity) with a tenant-scoped model (preference_id/severity_filters/channel_filters/recipients) to match NTF-003 AC2 and NTF Notification Architecture 7.3. Migration: backend persists one preference set per tenant keyed by tenant_id.",
+    "0.1.0 (2026-11-28): Initial per-user preference contract."
+  ],
   "type": "object",
   "additionalProperties": false,
   "required": [
     "preferences_version",
-    "preferences_id",
+    "preference_id",
     "tenant_id",
-    "user_id",
-    "channel",
-    "enabled",
-    "min_severity",
+    "severity_filters",
+    "channel_filters",
+    "recipients",
+    "updated_by",
     "updated_at"
   ],
   "properties": {
     "preferences_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
-    "preferences_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "preference_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
     "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
-    "user_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
-    "channel": { "$ref": "../common/definitions.schema.json#/$defs/channelType" },
-    "enabled": { "type": "boolean" },
-    "min_severity": { "$ref": "../common/definitions.schema.json#/$defs/severityName" },
-    "event_types": {
-      "type": "array",
-      "items": { "type": "string" }
-    },
-    "quiet_hours": {
-      "type": ["object", "null"],
+    "severity_filters": {
+      "type": "object",
+      "description": "Per-severity enable/disable switches for the tenant (NTF-003 AC1).",
       "additionalProperties": false,
+      "minProperties": 1,
       "properties": {
-        "start": { "type": "string" },
-        "end": { "type": "string" },
-        "timezone": { "type": "string" }
+        "Unknown": { "type": "boolean" },
+        "Informational": { "type": "boolean" },
+        "Low": { "type": "boolean" },
+        "Medium": { "type": "boolean" },
+        "High": { "type": "boolean" },
+        "Critical": { "type": "boolean" },
+        "Fatal": { "type": "boolean" },
+        "Other": { "type": "boolean" }
       }
     },
-    "inherit_from_tenant": { "type": "boolean", "default": true },
-    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
+    "channel_filters": {
+      "type": "object",
+      "description": "Per-channel enable/disable switches for the tenant. MVP supports teams only; email/slack are Phase 2+.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "teams": { "type": "boolean" },
+        "email": { "type": "boolean" },
+        "slack": { "type": "boolean" }
+      }
+    },
+    "recipients": {
+      "type": "array",
+      "description": "Tenant-authorized notification recipients (NTF-006 AC1, NTF-003 AC3).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["recipient_id", "address", "enabled"],
+        "properties": {
+          "recipient_id": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+          "address": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "role": { "type": ["string", "null"], "maxLength": 64 },
+          "enabled": { "type": "boolean" },
+          "created_by": { "type": ["string", "null"], "maxLength": 128 },
+          "created_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        }
+      }
+    },
+    "updated_by": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "updated_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
+    "created_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" }
   }
 }

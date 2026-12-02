@@ -1,83 +1,82 @@
 # Gate 3 Readiness — Phase 1 (Windows MVP)
 
-- **Status:** APPROVED — GATE 3 UNLOCKED for implementation
-- **Date:** 2026-11-28
-- **Scope:** Contract, API, SQL schema/migration, and DTO-conformance artifacts for the Phase 1 (Windows MVP). No application source under `backend/src` was created or modified.
-
-Gate 3 (`/contract`) is satisfied. `/implement` and `/rag-implement` may start.
+- **Status:** APPROVED — GATE 3 LOCKED (approved 2026-11-30)
+- **Date:** 2026-11-30
+- **Scope:** Phase 1 (Windows MVP) canonical contracts in `contracts/`.
+- **Decision:** Gate 3 is satisfied. `/implement` and `/rag-implement` are unlocked.
 
 ---
 
-## 1. Contract layer
+## 1. Gate pre-flight
 
-- All canonical JSON Schemas under `contracts/` carry `x-contract-status: "APPROVED - PHASE 1 MVP"`.
-- Zero documents remain `PROPOSED - AWAITING CONTRACT APPROVAL`.
-- Valid-minimal, valid-full, and invalid fixtures exist for the schemas relevant to Gate 3; all fixtures validate against their schemas (see §5).
+- **Gate 1 (requirements):** present and approved (`docs/requirements/`, incl. `NTF_Notification_Requirements.md`).
+- **Gate 2 (architecture):** present and approved (`docs/architecture/`, ADRs 0001–0033).
+- **Gate 3 (contracts):** approved in this pass.
 
-## 2. SQL schema and migration
+## 2. Approval summary
 
-The previously empty persistence gap is closed at the contract layer:
+The notification contract set was revised to match the approved architecture and
+then approved:
 
-| Artifact | Purpose |
+| Gap | Resolution | Status |
+| :--- | :--- | :--- |
+| **O.3** Preferences scope conflict | `notification-preferences.schema.json` v1.0.0 is **tenant-scoped** (`preference_id`, `severity_filters`, `channel_filters`, `recipients[]`, `updated_by`) per NTF-003 AC2 and NTF Notification Architecture 7.3. Breaking, with migration note. | Approved |
+| **O.4** Redis preference cache scope | `notification_preference_cache` key is `tenant:{tenant_id}:notif:pref:{channel}`. | Approved |
+| **O.2** Audit fields | `notification-audit-log.schema.json` v0.3.0 adds `incident_id` / `event_id`; retains `before_hash` / `after_hash`. | Approved |
+| **NTF-001 AC2** | `notification.schema.json` v0.2.0 requires `severity` and `risk_score`. | Approved |
+| **NTF-004 AC2** | `delivery-status.schema.json` v0.2.0 requires `incident_id` / `recipient`, adds `delivered_at`. | Approved |
+| **NTF-006 / §7.4** | `channel-configuration.schema.json` v0.2.0 adds `recipients[]`, `is_default`, `created_by`, `updated_by`, `created_at`. | Approved |
+| **O.1** API write surface | `openapi.json` v0.5.0 records the preferences model change. | Approved |
+| **O.6** Stale traceability | `notification-list-response.schema.json` cites `NTF-004 AC-3, API-005`. | Approved |
+
+All canonical schemas under `contracts/` now carry
+`x-contract-status: "APPROVED - PHASE 1 MVP"`; **0** documents remain
+`PROPOSED - AWAITING CONTRACT APPROVAL`.
+
+### Approved documents in this pass
+
+- `contracts/api/openapi.json` (0.5.0)
+- `contracts/api/notification-dispatch-request.schema.json` (0.1.0)
+- `contracts/api/notification-test-request.schema.json` (0.1.0)
+- `contracts/api/channel-configuration-list-response.schema.json` (0.1.0)
+- `contracts/pipeline/notification-preferences.schema.json` (1.0.0, breaking)
+- `contracts/pipeline/notification.schema.json` (0.2.0)
+- `contracts/pipeline/delivery-status.schema.json` (0.2.0)
+- `contracts/pipeline/channel-configuration.schema.json` (0.2.0)
+- `contracts/pipeline/notification-audit-log.schema.json` (0.3.0)
+
+### Fixture coverage closed in this pass
+
+- `fixtures/pipeline/config/detection-content-config.valid-full.json`
+- `fixtures/pipeline/config/sensitive-accounts.valid-minimal.json`
+- `fixtures/pipeline/config/defender-weakening-criteria.valid-minimal.json`
+- `fixtures/pipeline/rag/attck-knowledge-ref.valid-minimal.json`
+
+## 3. Open hand-off (not a contract change)
+
+| Gap | Owner / Action |
 | :--- | :--- |
-| `contracts/persistence/postgres-schema.manifest.json` | Phase 1 instance of the approved `postgres-schema.schema.json`: **45 tables**, **3 time-range-partitioned** (Gold events, findings, agent health). Validates with **0 errors**. |
-| `db/migrations/0001_init.sql` | Forward-only physical projection of the manifest (PostgreSQL 16): schema `mdr`, enums-as-text, JSONB payloads, typed tenant-scoped keys, partition DDL, indexes (btree/GIN/HNSW), FKs, and immutability triggers. |
-| `contracts/persistence/postgres-schema.schema.json` | Bumped to `0.1.1` to record the populated manifest + DDL projection (no shape change). |
+| **O.5** Postgres manifest/DDL drift for notification tables (`channel_type` vs `channel`, `attempt` vs `attempts`, `status_id`/`attempted_at` vs `delivery_id`/`occurred_at`, `operator`/`details` vs `actor`/`detail`, channel `credential_ref`/`is_enabled` vs `secret_ref`/`enabled`, missing typed `risk_score` on delivery status) | `@backend-engineer`: forward-only delta migration under `backend_align_to_contract`. Contracts remain authoritative. |
 
-Key invariants encoded in the DDL:
+See `docs/implementation-approach/contract-review-design-and-implementation-plan.md` for the full
+coverage matrix and classifications.
 
-- `tenant_id` leads every tenant-scoped primary key and composite index (ADR-0011).
-- Immutable/append-only tables reject `UPDATE`/`DELETE` via `mdr.reject_mutation()` triggers (ADR-0009).
-- Audit tables carry `prev_hash`/`entry_hash` columns; hash-chain linkage is written by the application audit writer (no trigger-computed chain in MVP).
-- Gold `ocsf_event` is a JSONB payload; downstream output stays in `pipeline_context`.
-- Time-range partitions (monthly + `DEFAULT`) support retention by partition drop (DAT-002).
-- Prerequisites: PostgreSQL 16+, `pgcrypto`, `pgvector` (`vector(768)`), `btree_gin`.
-- Physical DDL must not drift from the manifest; future changes are new forward-only migrations.
+## 4. Validation evidence (2026-11-30)
 
-## 3. API gaps closed
+- Fixtures validated against canonical schemas: **385**, mismatches **0**.
+- Fixtures skipped (no direct schema binding; unchanged): **13** (`common/` `$defs` fixtures + 6 golden Silver/Gold pairs).
+- `postgres-schema.manifest.json` vs `postgres-schema.schema.json`: **0 errors**.
+- `dto-conformance-map.json` vs `dto-conformance.schema.json`: **0 errors**.
+- OpenAPI `$ref` resolution: **246 refs / 77 unique, 0 missing**.
+- JSON parse check across `contracts/**/*.json`: **0 errors**.
+- Unresolved open questions / `PROPOSED` markers: **0**.
 
-`contracts/api/openapi.json` bumped to `0.2.0` (non-breaking, additive):
+## 5. Implementation entry checklist
 
-| Requirement | Gap closed |
-| :--- | :--- |
-| API-002 AC1 | `GET /api/v1/incidents` now filters by `device_id`, `assignee`, `user`, and `from`/`to` time range; pagination aligned to `page`/`page_size` (matching `incident-query.schema.json` v0.1.1 and `incident-list-response.schema.json`). |
-| API-002 AC3 | New `GET /api/v1/incidents/{incident_id}/audit` → `incident-audit-page.schema.json` (hash-chained history). |
-| API-003 AC1 | `incident-update-request.schema.json` v0.2.0 adds `resolution`, `closure_reason`, `false_positive`, `reopen` (status/assignee/severity/note already present). |
-| API-009 AC7 | New `POST /api/v1/detection-content/import` and `GET /api/v1/detection-content/{content_kind}/{content_id}/export` → `detection-content-bundle.schema.json`. |
-| NTF-008 / API-005 AC4 | New `GET /api/v1/notifications` (incident filter, `catch_up`, cursor) → `notification-list-response.schema.json`; complements the existing WS catch-up frame. |
-
-All `$ref`s in the OpenAPI document resolve (68 refs, 0 missing).
-
-## 4. DTO drift (contract-side resolution)
-
-Per the no-source-code constraint, the DTOs were not edited. Drift is captured in a machine-checkable map:
-
-- `contracts/dto/dto-conformance.schema.json` — schema for the conformance map (validates with 0 errors).
-- `contracts/dto/dto-conformance-map.json` — 13 schema↔DTO mappings and **22 documented drifts**, all `blocking: false`, all resolution `backend_align_to_contract`.
-
-Drift classes found:
-
-- `missing_required`: DTO defaults fields the contract requires (`wrapper_version`, `pipeline_context`, `signal_version`, `state_version`, `status`, `matched_signals`, `late_event_allowance_seconds`, `dlq_version`, `failed_at`, `error_message`, `envelope_version`, `published_at`, `content_type`).
-- `missing_conditional`: EventTemplate mapping-match conditionals; PatternTemplate at-least-one-emission `anyOf`.
-- `missing_validator`: CorrelationSignal `entity_context` minProperties 1.
-- `looser_type` / `looser_constraint`: Gold `ocsf_event` untyped, `ocsf_version` not `const`, DetectionFinding `severity` unrestricted, window `group_values` unrestricted.
-- `stricter_constraint`: MessagingEnvelope `producer` capped at 128 chars though the contract has no maximum.
-
-These are implementation-entry tasks: the canonical schemas remain authoritative and the backend DTOs must be aligned during `/implement` (wire-validation paths must reject payloads the schemas reject). They do not block Gate 3.
-
-## 5. Validation evidence (2026-11-28)
-
-- Fixtures validated: **357**, mismatches: **0** (valid fixtures accepted, invalid fixtures rejected).
-- Persistence manifest vs schema: **0 errors** (45 tables).
-- DTO conformance map vs schema: **0 errors**.
-- OpenAPI `$ref` resolution: **0 missing** (32 paths, 68 refs).
-- `PROPOSED` contracts remaining: **0**.
-- JSON parse check across `contracts/api`, `contracts/dto`, `contracts/persistence`: **0 errors**.
-
-## 6. Implementation entry checklist
-
-1. Author forward-only migrations in `db/migrations/` from the manifest; treat `0001_init.sql` as the projection baseline.
+1. Author forward-only migrations in `db/migrations/` from the manifest; treat `0001_init.sql` as the projection baseline and apply the O.5 notification delta.
 2. Align backend DTOs to `contracts/dto/dto-conformance-map.json` before wiring ingestion/API handlers.
 3. Implement API routes against `contracts/api/openapi.json` (auth, incidents/audit, evidence, agents/devices, detection content import/export, notifications, WS).
 4. Wire messaging against `contracts/messaging/messaging-envelope.schema.json` and `contracts/pipeline/dlq-envelope.schema.json`.
 5. Run unit + integration validation (schema fixtures, E2E pipeline, DLQ/retry, cross-tenant isolation) before release gates.
+
+Gate 3 is locked. `/implement` and `/rag-implement` may start.

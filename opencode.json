@@ -3,7 +3,7 @@
   "instructions": [
     "common_project_rules.md"
   ],
-  "model": "opencode/deepseek-v4.1-flash-free",
+  "model": "DeepSeek V4.1 Flash 1017",
   "compaction": {
     "auto": true,
     "keep": {
@@ -13,57 +13,57 @@
   "agents": {
     "plan": {
       "description": "Planning and architecture orchestrator",
-      "model": "opencode/beam-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "build": {
       "description": "Coding, bug fixing, and testing orchestrator",
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "compaction": {
-      "model": "opencode/inkling-2-small-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "ui": {
       "description": "Frontend work and UI screenshot inspection",
       "mode": "all",
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "review": {
       "description": "Code review and diff auditing",
       "mode": "all",
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "mdr-architect": {
-      "model": "opencode/beam-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "mdr-contract": {
-      "model": "opencode/beam-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "backend-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "frontend-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "rag-architect": {
-      "model": "opencode/beam-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "rag-backend-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "rag-evaluation-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "unit-test-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "integration-test-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "cicd-engineer": {
-      "model": "opencode/deepseek-v4.1-flash-free"
+      "model": "DeepSeek V4.1 Flash 1017"
     },
     "windows-endpoint-agent": {
-    "model": "opencode/deepseek-v4.1-flash-free"
+    "model": "DeepSeek V4.1 Flash 1017"
    }
-  }
+  },
 }

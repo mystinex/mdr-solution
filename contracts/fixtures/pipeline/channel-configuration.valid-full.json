@@ -4,12 +4,26 @@
   "tenant_id": "tenant-acme-001",
   "channel": "teams",
   "enabled": true,
+  "is_default": true,
   "destination": "soc-ops-channel",
-  "updated_at": "2026-11-26T08:00:00.000Z",
   "secret_ref": "secret://tenant-acme-001/teams-webhook",
+  "recipients": [
+    {
+      "recipient_id": "recipient-soc-01",
+      "address": "soc-team@acme.test"
+    },
+    {
+      "recipient_id": "recipient-lead-02",
+      "address": "soc-lead@acme.test"
+    }
+  ],
   "retry_policy": {
     "max_attempts": 5,
     "backoff_seconds": 30
   },
-  "volume_throttle_ref": "cfg-throttle-001"
+  "volume_throttle_ref": "cfg-throttle-001",
+  "created_by": "admin-01",
+  "updated_by": "admin-02",
+  "created_at": "2026-11-20T10:00:00.000Z",
+  "updated_at": "2026-11-26T08:00:00.000Z"
 }

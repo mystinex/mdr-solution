@@ -4,8 +4,12 @@
   "title": "NotificationAuditLogEntry",
   "description": "Immutable, hash-chained notification audit entry covering creation, delivery attempts/status, preference and channel changes. Durable security/audit record separate from operational telemetry.",
   "x-contract-status": "APPROVED - PHASE 1 MVP",
-  "x-contract-version": "0.1.0",
-  "x-contract-date": "2026-11-28",
+  "x-contract-version": "0.3.0",
+  "x-contract-date": "2026-11-30",
+  "x-changelog": [
+    "0.3.0 (2026-11-30): APPROVED - PHASE 1 MVP (Gate 3 approval). Additive - added optional incident_id and event_id so every notification audit entry can be correlated to its incident and originating event (NTF Notification Architecture 10 item 6).",
+    "0.2.0 (2026-11-30): Additive - added required before_hash and after_hash (ADR-0015 Decision 8) to align with postgres-schema manifest/DDL. No fixture-breaking removal."
+  ],
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,17 +19,23 @@
     "action",
     "actor",
     "occurred_at",
+    "before_hash",
+    "after_hash",
     "entry_hash"
   ],
   "properties": {
     "audit_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
     "audit_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
     "notification_id": { "type": ["string", "null"], "format": "uuid" },
+    "incident_id": { "type": ["string", "null"], "format": "uuid" },
+    "event_id": { "type": ["string", "null"], "format": "uuid" },
     "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
     "action": { "$ref": "../common/definitions.schema.json#/$defs/notificationAuditAction" },
     "actor": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
     "occurred_at": { "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp" },
     "detail": { "type": "object", "additionalProperties": true },
+    "before_hash": { "type": "string", "minLength": 1, "description": "SHA-256 of the pre-change state." },
+    "after_hash": { "type": "string", "minLength": 1, "description": "SHA-256 of the post-change state." },
     "prev_hash": { "type": ["string", "null"] },
     "entry_hash": { "type": "string", "minLength": 1 },
     "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" }

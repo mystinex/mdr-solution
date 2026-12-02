@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mdr.local/contracts/api/retroactive-mitre-attribution-request.schema.json",
+  "title": "RetroactiveMitreAttributionRequest",
+  "description": "Analyst request to attach analyst-confirmed MITRE ATT&CK technique tags to an incident during or after triage (INC-009). The server preserves the original automated classification in history, records the attribution and an immutable audit entry, and enforces optimistic concurrency plus idempotency. tenant_id is derived from the verified access token and must match the incident.",
+  "x-contract-status": "APPROVED - PHASE 1 MVP",
+  "x-contract-version": "0.1.0",
+  "x-contract-date": "2026-11-30",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_version",
+    "request_id",
+    "incident_id",
+    "tenant_id",
+    "technique_ids",
+    "rationale",
+    "actor",
+    "expected_updated_at",
+    "trace_id",
+    "idempotency_key"
+  ],
+  "properties": {
+    "request_version": { "$ref": "../common/definitions.schema.json#/$defs/schemaVersion" },
+    "request_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "incident_id": { "$ref": "../common/definitions.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "../common/definitions.schema.json#/$defs/tenantId" },
+    "technique_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/definitions.schema.json#/$defs/attckTechniqueId" },
+      "description": "Confirmed ATT&CK technique/sub-technique IDs to attach; additive to any existing confirmed techniques."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Investigation rationale justifying the confirmed technique(s); recorded in the immutable audit entry."
+    },
+    "actor": { "$ref": "../common/definitions.schema.json#/$defs/identifier" },
+    "expected_updated_at": {
+      "$ref": "../common/definitions.schema.json#/$defs/utcTimestamp",
+      "description": "Optimistic-concurrency guard; must equal the incident updated_at at mutation time."
+    },
+    "trace_id": { "$ref": "../common/definitions.schema.json#/$defs/traceId" },
+    "idempotency_key": { "$ref": "../common/definitions.schema.json#/$defs/idempotencyKey" }
+  }
+}

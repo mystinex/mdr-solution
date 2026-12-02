@@ -7,5 +7,8 @@
   "temperature": 0.2,
   "max_tokens": 1024,
   "inference_time_ms": 850,
+  "tokens_used": 2100,
+  "token_budget": 4000,
+  "timeout_seconds": 5,
   "generated_at": "2026-11-26T08:00:00.000Z"
 }

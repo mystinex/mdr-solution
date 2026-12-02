@@ -1,0 +1,8 @@
+{
+  "request_version": "1.0.0",
+  "tenant_id": "tenant-acme-001",
+  "channel": "pager",
+  "recipient": "soc-ops-channel",
+  "trace_id": "trace-0000000000000001",
+  "idempotency_key": "idem-notif-test-0001"
+}

@@ -1,0 +1,16 @@
+{
+  "output_version": "1.0.0",
+  "enrichment_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3305",
+  "finding_id": "3f2504e0-4f89-41d3-9a0c-0305e82c3303",
+  "tenant_id": "tenant-acme-001",
+  "status": "completed",
+  "classification_reason": "No ATT&CK technique matched; explicit non-MITRE classification (MIT-007).",
+  "confirmed_observations": [],
+  "evidence_supported_interpretations": [],
+  "hypotheses": [],
+  "missing_evidence": [],
+  "citations": [],
+  "kb_version": "1.0.0",
+  "generated_at": "2026-11-26T08:00:00.000Z",
+  "trace_id": "trace-0000000000000001"
+}

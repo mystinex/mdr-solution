@@ -17,7 +17,7 @@ it, so future contributors can reproduce and extend the work.
 | F0.1 | Codespaces/Windows validation harness (F0 hardening) | **DONE** | 2026-12-04 |
 | F1 | Broker Abstraction & Redis Streams Adapter | **DONE** | 2026-12-04 |
 | F2 | Configuration, Schema Validation & Contract Loading | **DONE** | 2026-12-04 |
-| F3 | Persistence Base, Repositories & Migrations | Pending | — |
+| F3 | Persistence Base, Repositories & Migrations | **DONE** | 2026-12-04 |
 | F4 | Observability & Security Baseline | Pending | — |
 | F5 | Local Environment, Test Harness & Synthetic Generator Hook | Pending | — |
 
@@ -498,7 +498,145 @@ python -m pytest tests/integration -q -m integration -k config_cache
 
 ## F3 — Persistence Base, Repositories & Migrations
 
-**Status:** Pending — not started.
+**Status:** DONE — 2026-12-04
+**Gate check:** Gate 1 (requirements) and Gate 2 (architecture) approved; Gate 3
+locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
+
+**Accepted contracts/decisions:**
+
+- `contracts/persistence/postgres-schema.schema.json` + manifest (0.1.1, 45 tables)
+- `db/migrations/0001_init.sql` baseline; `db/migrations/0002_rag_fts.sql` is DRAFT
+- ADR-0009 (PostgreSQL SoR, forward-only migrations), ADR-0011 (application-level
+  tenant isolation)
+
+### Key actions
+
+1. **Database base** `src/mdr_foundation/persistence/database.py`
+   - Async SQLAlchemy + asyncpg engine with bounded pool
+     (`pool_size`, `max_overflow`, `pool_timeout`, `pool_recycle`,
+     `pool_pre_ping`) and explicit connect/command timeouts.
+   - DSN normalization (`postgresql://`/`postgres://` → asyncpg driver).
+   - `Database.connect()` with bounded exponential backoff + jitter, wraps final
+     failure in `DatabaseConnectionError`.
+   - Async `session()` and `transaction()` context managers; `ping()` and
+     `close()`.
+
+2. **Repository base** `src/mdr_foundation/persistence/repository.py`
+   - `Repository` is bound to one tenant and one `AsyncSession`.
+   - `require_tenant()` rejects missing tenant context.
+   - `ensure_scoped()` walks the WHERE expression tree and rejects any SELECT
+     that does not reference `tenant_id` (ADR-0011 guard).
+   - `scoped_select()` pre-filters by tenant.
+   - Inserts inject `tenant_id` and reject cross-tenant values; updates/deletes
+     always add the tenant filter and forbid changing `tenant_id`.
+   - All statements use SQLAlchemy Core binding (parameterized).
+
+3. **Migration runner** `src/mdr_foundation/persistence/migrations.py`
+   - Discovers `NNNN_name.sql`, requires contiguous versions, computes SHA-256
+     checksums.
+   - Excludes DRAFT migrations by default (0002 is rejected until its contract
+     change lands); `include_drafts=True` is an explicit override.
+   - Rejects destructive statements (`DROP TABLE/SCHEMA/COLUMN`, `TRUNCATE`,
+     `DELETE FROM`), duplicate table creation, and invalid ordering.
+   - Verifies released DDL covers every table in
+     `postgres-schema.manifest.json` (45 tables; partition children are extras)
+     and that the manifest is `forward_only`.
+   - Strips top-level `BEGIN;`/`COMMIT;` so the runner owns each migration
+     transaction, while preserving `END;` in PL/pgSQL bodies.
+   - Tracks application in `public.schema_migrations`; re-applying is idempotent;
+     checksum drift on an applied migration is rejected.
+   - Applies each migration and its tracking insert atomically.
+
+4. **Tooling**
+   - `tools/validate_migrations.py` statically validates the migration set and
+     manifest coverage (no database required).
+   - Make targets `validate-f3` (with Postgres integration) and
+     `validate-migrations` (static).
+
+5. **Tests**
+   - `tests/unit/test_persistence_database.py` — DSN normalization, bounded pool
+     defaults, retry/backoff.
+   - `tests/unit/test_persistence_repository.py` — tenant guard, scoped select,
+     insert injection/mismatch rejection.
+   - `tests/unit/test_persistence_migrations.py` — draft exclusion, manifest
+     coverage, destructive/duplicate/order guards, transaction stripping,
+     checksums, DB requirement.
+   - `tests/integration/test_persistence_postgres.py` — ping, idempotent
+     migration application, checksum drift rejection, repository round-trip and
+     tenant isolation over real `mdr.tenants` (marked `integration`).
+
+### Files added / changed
+
+- `src/mdr_foundation/persistence/{__init__,database,repository,migrations,errors}.py`
+- `tests/unit/test_persistence_{database,repository,migrations}.py`
+- `tests/integration/test_persistence_postgres.py`
+- `tools/validate_migrations.py`
+- `Makefile` — `validate-f3`, `validate-migrations`
+- `pyproject.toml` — `sqlalchemy[asyncio]` + `asyncpg` runtime deps
+- Audit progress/change log
+
+### How to validate F3 (GitHub Codespaces / Linux)
+
+```bash
+bash scripts/linux/bootstrap.sh --with-services
+
+# static migration/manifest validation (no DB)
+python tools/validate_migrations.py
+# or: make validate-migrations
+
+# full F3 milestone (unit + Postgres integration)
+bash scripts/linux/validate.sh F3 --with-services
+# or: make validate-f3
+```
+
+Expected:
+- `tools/validate_migrations.py` → `manifest_contract_version=0.1.1`,
+  `discovered=2 released=1 drafts=1`, `released=0001_init.sql`,
+  `drafts=0002_rag_fts.sql`
+- unit tests → `49 passed` (full suite)
+- Postgres integration → 4 passed (ping, migration idempotency, repository
+  round-trip/isolation, checksum drift)
+- `0001_init.sql` applied once; subsequent runs are no-ops.
+
+Without Postgres, the integration tests skip cleanly.
+
+### How to validate F3 (Windows, current host)
+
+```powershell
+.\scripts\windows\bootstrap.ps1
+python tools/validate_migrations.py
+python -m pytest tests/unit -q
+python -m pytest tests/integration/test_persistence_postgres.py -q -m integration
+# with Docker Desktop + Postgres/Redis:
+.\scripts\windows\validate.ps1 -Milestone F3 -WithServices
+```
+
+### Validation evidence (2026-12-04, local Windows)
+
+- `ruff check .` / `ruff format --check .` → clean (179 files).
+- `mypy src` → Success: no issues found in 23 source files.
+- `pytest tests/unit -q` → 49 passed.
+- `python tools/validate_migrations.py` →
+  `manifest_contract_version=0.1.1 discovered=2 released=1 drafts=1`.
+- `pytest tests/integration/test_persistence_postgres.py -m integration` → 4 skipped
+  (Postgres unavailable locally); Codespaces executes them.
+
+### Notes / decisions
+
+- **Draft 0002 is intentionally not applied.** Its header + the manifest both
+  say the `content_tsv`/GIN contract change is not yet approved. The runner
+  excludes drafts by default and reports them; `include_drafts=True` is an
+  explicit operator override.
+- **Manifest lock-step is table-level** for F3: every manifest table must be
+  created by released DDL. Column/index-level diffing remains a future review
+  step (the contract review already validated DDL/manifest alignment).
+- **Transaction ownership:** migration files keep their own `BEGIN;`/`COMMIT;`
+  for standalone use; the runner strips only those top-level lines so migration
+  application and the tracking insert commit atomically.
+- **No domain repositories yet:** F3 delivers the base; service plans add
+  concrete repositories/tables. The integration test uses `mdr.tenants` only.
+
+---
 
 ## F4 — Observability & Security Baseline
 
@@ -518,3 +656,4 @@ python -m pytest tests/integration -q -m integration -k config_cache
 | 2026-12-04 | F0.1 | Codespaces/Windows validation harness; Linux backend and Windows backend+agent paths separated. |
 | 2026-12-04 | F1 | Broker abstraction + Redis Streams adapter, envelopes, stream policies, idempotency, DLQ, retry; unit green, integration ready for Codespaces. |
 | 2026-12-04 | F2 | Contract loader + Pydantic-bound models, fixture binding, versioned config loader with tenant-scoped Redis cache; 385 fixtures validated, 0 mismatches. |
+| 2026-12-04 | F3 | Async Database + tenant-safe Repository, forward-only migration runner with draft exclusion, checksums, destructive/duplicate/manifest guards; unit green, Postgres integration ready for Codespaces. |

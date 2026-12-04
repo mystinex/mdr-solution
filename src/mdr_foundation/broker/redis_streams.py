@@ -141,8 +141,19 @@ class RedisStreamsBroker(MessageBroker):
         if not response:
             return []
 
+        # redis-py returns XREADGROUP as a dict in some versions and as a list
+        # of [stream_name, entries] pairs in others (RESP2). Normalize both.
+        if isinstance(response, dict):
+            stream_entries = list(response.values())
+        elif isinstance(response, (list, tuple)):
+            stream_entries = [
+                item[1] for item in response if isinstance(item, (list, tuple)) and len(item) >= 2
+            ]
+        else:
+            return []
+
         messages: list[ReceivedMessage] = []
-        for entries in response.values():
+        for entries in stream_entries:
             messages.extend(self._parse_entries(entries, group, consumer))
         return messages
 

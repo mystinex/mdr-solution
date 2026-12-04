@@ -15,7 +15,7 @@ it, so future contributors can reproduce and extend the work.
 | :--- | :--- | :--- | :--- |
 | F0 | Repository, Toolchain & CI Baseline | **DONE** | 2026-12-04 |
 | F0.1 | Codespaces/Windows validation harness (F0 hardening) | **DONE** | 2026-12-04 |
-| F1 | Broker Abstraction & Redis Streams Adapter | Pending | — |
+| F1 | Broker Abstraction & Redis Streams Adapter | **DONE** | 2026-12-04 |
 | F2 | Configuration, Schema Validation & Contract Loading | Pending | — |
 | F3 | Persistence Base, Repositories & Migrations | Pending | — |
 | F4 | Observability & Security Baseline | Pending | — |
@@ -233,7 +233,134 @@ Windows (PowerShell):
 
 ## F1 — Broker Abstraction & Redis Streams Adapter
 
-**Status:** Pending — not started (awaiting confirmation after F0).
+**Status:** DONE — 2026-12-04
+**Gate check:** Gate 1 (requirements) and Gate 2 (architecture) approved; Gate 3
+locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
+
+**Accepted contracts (consumed, never re-derived):**
+
+- `contracts/messaging/messaging-envelope.schema.json` (1.0.0)
+- `contracts/pipeline/dlq-envelope.schema.json` (0.1.0)
+- `contracts/persistence/redis-key-layout.schema.json` (0.1.0) and its full
+  fixture `contracts/fixtures/persistence/redis-key-layout.valid-full.json`
+- `contracts/common/definitions.schema.json` (stream names, stages, failure
+  categories)
+
+### Key actions
+
+1. **Broker package** `src/mdr_foundation/broker/`
+   - `interface.py` — abstract `MessageBroker`: `publish`, `ensure_group`,
+     `consume`, `ack`, `claim_stale` (XAUTOCLAIM), `claim_idempotency`,
+     `to_dlq`, `retry_or_dlq`, `close`. Domain services depend on this only.
+   - `models.py` — canonical `MessageEnvelope`, `DlqEnvelope`,
+     `ReceivedMessage`, `FailureOutcome`, `StreamName`, `SourceStage`,
+     `FailureCategory`; `to_dict`/`from_dict`/`to_wire`/`from_wire`,
+     UTC `Z` timestamps, `next_attempt()` redelivery helper.
+   - `streams.py` — `StreamPolicy` + `DEFAULT_STREAM_POLICIES` for all 8 logical
+     streams (consumer groups, MAXLEN, max attempts, XAUTOCLAIM idle thresholds)
+     copied from the approved redis-key-layout fixture.
+   - `keys.py` — tenant-scoped idempotency key
+     `tenant:{tenant_id}:idem:{stage}:{idempotency_key}` and deployment prefix.
+   - `retry.py` — `RetryPolicy` and bounded exponential backoff with jitter.
+   - `redis_streams.py` — `RedisStreamsBroker`: XADD `MAXLEN ~`, XGROUP CREATE
+     (idempotent), XREADGROUP, XACK, XAUTOCLAIM, `SET NX EX` idempotency,
+     DLQ publication, retry-or-dead-letter decision.
+
+2. **Envelope behaviour**
+   - Envelopes are transport-only; payload is opaque and never interpreted.
+   - `attempt` increments on retry; `redelivered` flips to `true`; a new
+     `message_id` and `published_at` are assigned.
+   - DLQ items are wrapped in a canonical `MessageEnvelope` published to
+     `mdr.dlq`, with the `DlqEnvelope` as payload and `original_envelope`
+     preserved verbatim.
+   - Acking is explicit and must happen **after** durable persistence or
+     downstream publication by the consumer.
+
+3. **Tests**
+   - Unit: `tests/unit/test_broker_models.py` — contract-schema validation of
+     produced envelopes, fixture round-trip, stream policies, tenant-scoped
+     keys, bounded backoff, interface/adapter seam.
+   - Integration: `tests/integration/test_redis_streams_broker.py` — publish/
+     consume/ack round-trip, consumer-group fan-out, XAUTOCLAIM redelivery,
+     first-wins idempotency, tenant key isolation, retry attempt increment, DLQ
+     routing with schema validation. Marked `integration`; skips cleanly without
+     Redis.
+
+### Files added / changed
+
+- `src/mdr_foundation/broker/{__init__,interface,models,streams,keys,retry,redis_streams}.py`
+- `tests/unit/test_broker_models.py`
+- `tests/integration/test_redis_streams_broker.py`
+- `tests/contract_support.py` — shared Gate 3 schema validator (registry-based)
+- `tests/integration/test_harness_placeholder.py` — removed (superseded by F1 tests)
+- `pyproject.toml` — added `redis>=5.0`; mypy override for `redis.*`
+- Audit progress/change log
+
+### How to validate F1 (GitHub Codespaces / Linux)
+
+```bash
+# from the repo root in a Codespace
+bash scripts/linux/bootstrap.sh --with-services
+bash scripts/linux/validate.sh F1 --with-services
+```
+
+What that runs:
+
+```text
+ruff check .
+ruff format --check .
+mypy src
+pytest tests/unit -q                       # 16 tests, no infra
+python tools/validate_contracts.py
+pip-audit --skip-editable
+docker compose -f deploy/compose/dev.yml up -d   # Postgres + Redis
+pytest tests/integration -q -m integration       # 6 Redis broker tests
+```
+
+Expected F1 result: `6 passed` in `tests/integration/test_redis_streams_broker.py`
+and `16 passed` in unit tests, with `errors=0` contract validation.
+
+If you run integration tests without the compose services:
+
+```bash
+python -m pytest tests/integration -q -m integration
+# -> 6 skipped: Redis not available at redis://localhost:6379/0
+```
+
+### How to validate F1 (Windows, current host)
+
+Redis is not available on this host, so only unit + contract checks run:
+
+```powershell
+.\scripts\windows\bootstrap.ps1
+.\scripts\windows\validate.ps1 -Milestone F0   # unit/contract only; F1 integration needs Docker/Redis
+python -m pytest tests/unit -q
+python -m pytest tests/integration -q -m integration   # skips without Redis
+```
+
+### Validation evidence (2026-12-04, local Windows)
+
+- `ruff check .` → All checks passed.
+- `ruff format --check .` → all files formatted.
+- `mypy src` → Success: no issues found in 12 source files.
+- `pytest tests/unit -q` → 16 passed.
+- `pytest tests/integration -q -m integration` → 6 skipped (Redis unavailable),
+  which confirms the clean-skip behaviour; Codespaces will execute them.
+- `python tools/validate_contracts.py` → 0 errors (unchanged baseline).
+
+### Notes / decisions
+
+- Redis client `redis>=5.0` installed locally as 8.2.0; the server target remains
+  Redis 7 per the contract.
+- `redis.*` is excluded from mypy's strict import following because redis-py's
+  sync/async union signatures are not strict-friendly; our adapter's own
+  signatures remain fully typed.
+- Non-stream keys get the `mdr:` deployment prefix; stream keys equal the logical
+  stream name per `stream_key_template = "{logical_stream}"`.
+- No service/domain code consumes the broker yet; F1 is foundation-only. The
+  first consumers arrive in later workstreams.
+
+---
 
 ## F2 — Configuration, Schema Validation & Contract Loading
 
@@ -258,3 +385,5 @@ Windows (PowerShell):
 | Date | Milestone | Summary |
 | :--- | :--- | :--- |
 | 2026-12-04 | F0 | Python/Rust scaffolds, CI, contract validation, conventions, `.env.example`; all local checks green. |
+| 2026-12-04 | F0.1 | Codespaces/Windows validation harness; Linux backend and Windows backend+agent paths separated. |
+| 2026-12-04 | F1 | Broker abstraction + Redis Streams adapter, envelopes, stream policies, idempotency, DLQ, retry; unit green, integration ready for Codespaces. |

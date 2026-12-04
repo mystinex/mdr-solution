@@ -23,9 +23,18 @@ venv/
 *.egg-info/
 dist/
 build/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+pip-wheel-metadata/
 
 # Rust
 target/
+# Placeholder agent workspace has no third-party deps yet; commit the lockfile
+# once the Windows agent adds real dependencies.
+agent/Cargo.lock
 
 # Frontend
 .next/

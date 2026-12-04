@@ -18,7 +18,7 @@ it, so future contributors can reproduce and extend the work.
 | F1 | Broker Abstraction & Redis Streams Adapter | **DONE** | 2026-12-04 |
 | F2 | Configuration, Schema Validation & Contract Loading | **DONE** | 2026-12-04 |
 | F3 | Persistence Base, Repositories & Migrations | **DONE** | 2026-12-04 |
-| F4 | Observability & Security Baseline | Pending | — |
+| F4 | Observability & Security Baseline | **DONE** | 2026-12-04 |
 | F5 | Local Environment, Test Harness & Synthetic Generator Hook | Pending | — |
 
 ---
@@ -651,7 +651,128 @@ python -m pytest tests/integration/test_persistence_postgres.py -q -m integratio
 
 ## F4 — Observability & Security Baseline
 
-**Status:** Pending — not started.
+**Status:** DONE — 2026-12-04
+**Gate check:** Gate 1 (requirements) and Gate 2 (architecture) approved; Gate 3
+locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
+
+**Accepted rules:**
+
+- `common_project_rules.md` §2.2 (identity/trace propagation), §2.7
+  (observability vs audit, tenant isolation, no hardcoded secrets).
+- `.opencode/skills/mdr-observability/SKILL.md`,
+  `.opencode/skills/mdr-security-architecture/SKILL.md`.
+
+### Key actions
+
+1. **Structured JSON logging** `src/mdr_foundation/observability/logging.py`
+   - structlog pipeline with `merge_contextvars`, UTC timestamp, level and
+     `service`.
+   - `bind_log_context()` / `clear_log_context()` propagate
+     `tenant_id` / `trace_id` / `event_id` without touching each call site.
+   - Recursive `redact_sensitive` processor redacts password/secret/token/
+     authorization/api-key/cookie/private-key keys (including nested dicts/lists).
+   - `configure_logging(service=..., stream=..., json=True)` for testable output.
+
+2. **OpenTelemetry tracing** `src/mdr_foundation/observability/tracing.py`
+   - `Tracing(service=...)` builds a `TracerProvider` with resource
+     `service.name`/`service.version`; optional span exporter for tests/OTLP.
+   - W3C `TraceContextTextMapPropagator` via `inject()` / `extract()`.
+   - `span(name, kind=..., carrier=...)` continues remote context across HTTP or
+     stream boundaries; `current_trace_id()` returns the active trace id.
+   - `use_as_global()` for auto-instrumentation; `shutdown()` for cleanup.
+
+3. **Prometheus metrics** `src/mdr_foundation/observability/metrics.py`
+   - Service-local `CollectorRegistry`; cached `counter`/`gauge`/`histogram`
+     factories (no duplicate timeseries on repeated calls).
+   - `render()` returns Prometheus exposition bytes; `content_type()` returns
+     the standard content type.
+   - `metrics_asgi` is a minimal ASGI `/metrics` endpoint.
+
+4. **Secret management** `src/mdr_foundation/security/secrets.py`
+   - `SecretManager` protocol with `resolve(secret_ref)`.
+   - `EnvSecretManager` local/dev stub (`env:NAME` → `MDR_SECRET_NAME`) and
+     `InMemorySecretManager` for tests.
+   - Typed errors: `InvalidSecretRefError`, `SecretNotFoundError`; no hardcoded
+     credentials and secrets are never logged (redaction above).
+
+5. **Tenant context** `src/mdr_foundation/security/context.py`
+   - `TenantContext.from_claims()` extracts `tenant_id`, user, roles, scopes,
+     trace id and session epoch from **already-verified** claims.
+   - Contextvar helpers `bind_tenant_context` / `current_tenant_id` /
+     `require_tenant_id`; missing tenant is rejected.
+
+6. **Audit separation** `src/mdr_foundation/observability/audit.py`
+   - Immutable `AuditRecord` (`details` is a read-only mapping).
+   - `AuditTrail` protocol + `InMemoryAuditTrail` test/dev sink.
+   - Audit records are intentionally **not** emitted through structlog; durable
+     audit tables are owned by the domain plans.
+
+### Files added / changed
+
+- `src/mdr_foundation/observability/{__init__,logging,tracing,metrics,audit}.py`
+- `src/mdr_foundation/security/{__init__,context,secrets}.py`
+- `tests/unit/test_observability_{logging,tracing,metrics,audit}.py`
+- `tests/unit/test_security_{context,secrets}.py`
+- `tests/integration/test_observability_baseline.py` (`integration and f4`)
+- `Makefile` — `validate-f4`
+- `pyproject.toml` — structlog, OpenTelemetry API/SDK, prometheus-client
+- Audit progress/change log
+
+### How to validate F4 (GitHub Codespaces / Linux)
+
+```bash
+bash scripts/linux/bootstrap.sh
+
+# F4-only validation (unit + F4 baseline integration)
+bash scripts/linux/validate.sh F4 --with-services
+# or: make validate-f4
+
+# targeted
+python -m pytest tests/unit/test_observability_logging.py \
+  tests/unit/test_observability_tracing.py \
+  tests/unit/test_observability_metrics.py \
+  tests/unit/test_observability_audit.py \
+  tests/unit/test_security_context.py \
+  tests/unit/test_security_secrets.py -q
+python -m pytest tests/integration -q -m "integration and f4" -v
+```
+
+The F4 integration test needs no external services; it exercises
+trace → secret → redacted log → metrics → audit separation in one flow.
+
+### How to validate F4 (Windows, current host)
+
+```powershell
+.\scripts\windows\bootstrap.ps1
+python -m pytest tests/unit -q
+python -m pytest tests/integration -q -m "integration and f4"
+```
+
+### Validation evidence (2026-12-04, local Windows)
+
+- `ruff check .` / `ruff format --check .` → clean (194 files).
+- `mypy src` → Success: no issues found in 31 source files.
+- `pytest tests/unit -q` → 66 passed.
+- `pytest tests/integration -q -m "integration and f4"` → 1 passed.
+- `tools/validate_migrations.py` → unchanged (2 discovered / 1 released / 1 draft).
+
+### Notes / decisions
+
+- **Operational logs vs audit:** structlog carries diagnostics only; security
+  audit records go through `AuditTrail` and durable domain tables. Tests assert
+  an audit action never appears in log output.
+- **Redaction is key-based** (common secret-bearing key names). Values under
+  arbitrary keys cannot be detected; secret values must never be passed to logs
+  in the first place.
+- **Secret backend is a stub:** `EnvSecretManager` is for local/dev; deployed
+  environments supply a real secret-manager implementation behind the same
+  `SecretManager` protocol.
+- **Tracing is opt-in global:** `Tracing` owns its provider; call
+  `use_as_global()` only when auto-instrumentation needs it.
+- **Metrics endpoint is ASGI-only:** services mount `metrics.metrics_asgi` at
+  `/metrics` (FastAPI/Starlette compatible).
+
+---
 
 ## F5 — Local Environment, Test Harness & Synthetic Generator Hook
 
@@ -669,3 +790,4 @@ python -m pytest tests/integration/test_persistence_postgres.py -q -m integratio
 | 2026-12-04 | F2 | Contract loader + Pydantic-bound models, fixture binding, versioned config loader with tenant-scoped Redis cache; 385 fixtures validated, 0 mismatches. |
 | 2026-12-04 | F3 | Async Database + tenant-safe Repository, forward-only migration runner with draft exclusion, checksums, destructive/duplicate/manifest guards; unit green, Postgres integration ready for Codespaces. |
 | 2026-12-04 | F3 fix | Split migration SQL into single statements (asyncpg/SQLAlchemy `f405`) and scoped integration tests by milestone marker. |
+| 2026-12-04 | F4 | structlog JSON + redaction, OTel W3C tracing, Prometheus metrics/ASGI endpoint, secret-manager stubs, tenant context, separate audit trail; unit + F4 integration green. |

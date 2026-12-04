@@ -13,9 +13,13 @@ authors = [{ name = "MDR Platform Team" }]
 dependencies = [
   "asyncpg>=0.29",
   "jsonschema>=4.22",
+  "opentelemetry-api>=1.25",
+  "opentelemetry-sdk>=1.25",
+  "prometheus-client>=0.20",
   "pydantic>=2.7",
   "redis>=5.0",
   "sqlalchemy[asyncio]>=2.0",
+  "structlog>=24.1",
 ]
 
 [project.optional-dependencies]

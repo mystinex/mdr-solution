@@ -1,0 +1,26 @@
+{
+  "name": "MDR Phase 1 - Linux backend",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "bash scripts/linux/bootstrap.sh --with-services",
+  "forwardPorts": [5432, 6379, 8000, 5173],
+  "portsAttributes": {
+    "5432": { "label": "PostgreSQL 16 + pgvector" },
+    "6379": { "label": "Redis 7 (Streams + AOF)" },
+    "8000": { "label": "Backend API" },
+    "5173": { "label": "Frontend" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "ms-python.python",
+        "ms-python.mypy-type-checker"
+      ]
+    }
+  },
+  "remoteUser": "vscode"
+}

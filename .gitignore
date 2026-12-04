@@ -34,6 +34,7 @@ coverage/
 # Secrets / environment
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 *.p12
@@ -46,6 +47,8 @@ credentials*
 *.sqlite3
 *.db
 *.log
+licenses.json
+.artifacts/
 tmp/
 temp/
 

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  linux-backend:
+    name: Linux backend (Codespaces parity)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bootstrap backend
+        run: bash scripts/linux/bootstrap.sh
+
+      - name: Validate backend + contracts + services
+        run: bash scripts/linux/validate.sh all --with-services
+
+      - name: License inventory
+        run: .venv/bin/python -m piplicenses --format=json --output-file=licenses.json
+
+      - name: Upload license inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-inventory
+          path: licenses.json
+
+  windows-backend-agent:
+    name: Windows backend + Rust agent
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Bootstrap (Windows)
+        shell: pwsh
+        run: ./scripts/windows/bootstrap.ps1
+
+      - name: Validate backend + Rust agent
+        shell: pwsh
+        run: ./scripts/windows/validate.ps1 -Milestone all -SkipServices

@@ -16,7 +16,7 @@ it, so future contributors can reproduce and extend the work.
 | F0 | Repository, Toolchain & CI Baseline | **DONE** | 2026-12-04 |
 | F0.1 | Codespaces/Windows validation harness (F0 hardening) | **DONE** | 2026-12-04 |
 | F1 | Broker Abstraction & Redis Streams Adapter | **DONE** | 2026-12-04 |
-| F2 | Configuration, Schema Validation & Contract Loading | Pending | — |
+| F2 | Configuration, Schema Validation & Contract Loading | **DONE** | 2026-12-04 |
 | F3 | Persistence Base, Repositories & Migrations | Pending | — |
 | F4 | Observability & Security Baseline | Pending | — |
 | F5 | Local Environment, Test Harness & Synthetic Generator Hook | Pending | — |
@@ -364,7 +364,137 @@ python -m pytest tests/integration -q -m integration   # skips without Redis
 
 ## F2 — Configuration, Schema Validation & Contract Loading
 
-**Status:** Pending — not started.
+**Status:** DONE — 2026-12-04
+**Gate check:** Gate 1 (requirements) and Gate 2 (architecture) approved; Gate 3
+locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
+
+**Accepted contracts (consumed, never re-derived):**
+
+- All approved `contracts/**/*.schema.json` (112 schemas) via one loader.
+- `contracts/persistence/redis-key-layout.schema.json` for the config cache key
+  `tenant:{tenant_id}:cfg:{resource}:{version}` (5-minute TTL policy).
+- Config schemas exercised: `pipeline/risk/scoring-config`,
+  `pipeline/config/detection-content-config`, `pipeline/consolidation-policy`.
+
+### Key actions
+
+1. **Contract loader** `src/mdr_foundation/contracts/`
+   - `ContractLoader` resolves contracts by repo-relative path and refuses paths
+     outside the contracts root.
+   - Builds a `referencing` registry from every schema `$id`, so `$ref` chains
+     resolve across `common/`, `pipeline/`, `messaging/`, etc.
+   - Integrity-checks every schema against the JSON Schema 2020-12 metaschema.
+   - Fails fast on missing/malformed `x-contract-version`; optional
+     `expected_versions` pinning rejects unknown or mismatched versions.
+   - `validate()` raises `ContractValidationError` with JSON path; `is_valid()`
+     returns a boolean.
+   - `model()` returns a generated Pydantic v2 model bound to the authoritative
+     JSON Schema. `model_validate()` delegates to `jsonschema`; `model_dump()`
+     returns the validated payload; `contract_schema()` returns the source
+     schema. This avoids a brittle schema-to-code translator while keeping one
+     canonical, typed entry point.
+   - `validate_fixtures()` binds fixtures by naming convention
+     (`<schema-stem>.<valid|invalid>-*.json` → sibling schema, else unique
+     schema stem) and checks expected valid/invalid outcomes.
+
+2. **Config loader** `src/mdr_foundation/config/`
+   - `ConfigLoader` validates each JSON config against its bound contract before
+     use; services never hand-parse configs.
+   - Extracts the contract-specific version field (`version`,
+     `config_version`, `policy_version`, …).
+   - Tenant-scoped cache key `tenant:{tenant_id}:cfg:{resource}:{version}`
+     (physical `mdr:` prefix), default TTL 300s.
+   - Cache hits are re-validated; corrupted/stale cache entries fall back to the
+     file and are refreshed.
+   - `load_model()` returns the config as the Pydantic model bound to its schema.
+
+3. **Tooling**
+   - `tools/validate_fixtures.py` prints validated/skipped/mismatch counts and
+     exits non-zero on mismatches.
+   - Make targets `validate-f1`, `validate-f2`, `validate-fixtures`.
+   - `configs/README.md` documents the config convention (folder intentionally
+     empty until owning domain plans add their instances).
+
+4. **Tests**
+   - `tests/unit/test_contract_loader.py` — schema/version checks, contract
+     version pinning, Pydantic binding, valid/invalid fixture outcomes, and full
+     fixture sweep.
+   - `tests/unit/test_config_loader.py` — valid/invalid configs, alternate
+     version fields, tenant cache key/TTL, cache hit/expiry, cache bypass,
+     unsupported schema version, Pydantic model access.
+   - `tests/integration/test_config_cache_redis.py` — real Redis cache
+     round-trip + 1s TTL expiry (marked `integration`, skips without Redis).
+
+### Files added / changed
+
+- `src/mdr_foundation/contracts/{__init__,errors,loader}.py`
+- `src/mdr_foundation/config/{__init__,cache,loader}.py`
+- `tools/validate_fixtures.py`
+- `tests/unit/test_contract_loader.py`, `tests/unit/test_config_loader.py`
+- `tests/integration/test_config_cache_redis.py`
+- `configs/README.md`
+- `Makefile` — F1/F2/fixture validation targets
+- `pyproject.toml` — `jsonschema` and `pydantic` runtime deps; `types-jsonschema` dev dep
+- Audit progress/change log
+
+### How to validate F2 (GitHub Codespaces / Linux)
+
+```bash
+# from the repo root in a Codespace
+bash scripts/linux/bootstrap.sh --with-services
+
+# full F2 milestone (includes Redis config-cache TTL test)
+bash scripts/linux/validate.sh F2 --with-services
+# or: make validate-f2
+
+# targeted checks
+python tools/validate_fixtures.py
+python -m pytest tests/unit/test_contract_loader.py tests/unit/test_config_loader.py -q
+python -m pytest tests/integration -q -m integration -k config_cache -v
+```
+
+Expected F2 result:
+- `tools/validate_fixtures.py` → `validated=385 skipped=13 mismatches=0`
+- unit tests → `32 passed` total (includes F1 broker tests)
+- F2 Redis integration → config cache round-trip + expiry passes
+- contract validation → `errors=0`
+
+Without Redis, the F2 integration test skips cleanly.
+
+### How to validate F2 (Windows, current host)
+
+```powershell
+.\scripts\windows\bootstrap.ps1
+python tools/validate_fixtures.py
+python -m pytest tests/unit/test_contract_loader.py tests/unit/test_config_loader.py -q
+python -m pytest tests/integration -q -m integration -k config_cache
+```
+
+### Validation evidence (2026-12-04, local Windows)
+
+- `ruff check .` / `ruff format --check .` → clean (169 files).
+- `mypy src` → Success: no issues found in 18 source files.
+- `pytest tests/unit -q` → 32 passed.
+- `python tools/validate_fixtures.py` → `validated=385 skipped=13 mismatches=0`.
+- `pytest tests/integration -q -m integration` → 7 skipped (Redis unavailable);
+  Codespaces executes the 7 Redis broker/config-cache tests.
+
+### Notes / decisions
+
+- **Pydantic model strategy:** models are generated per contract and delegate
+  validation to the bound JSON Schema. This keeps the contract authoritative and
+  avoids maintaining a large generated-code tree. If field-level IDE typing is
+  required later, a codegen step can be layered on without changing the loader
+  API.
+- **Version pinning is opt-in:** by default any valid semver is accepted; passing
+  `expected_versions` enforces a fixed allowlist and rejects unknown versions.
+- **Config cache:** cache keys are tenant-scoped per the Redis contract; global
+  defaults should use a `platform` tenant id. Cache hits are re-validated so a
+  corrupted entry never reaches a service.
+- **No domain configs shipped yet:** F2 delivers the loader and validation
+  capability; domain plans add real config instances under `configs/`.
+
+---
 
 ## F3 — Persistence Base, Repositories & Migrations
 
@@ -387,3 +517,4 @@ python -m pytest tests/integration -q -m integration   # skips without Redis
 | 2026-12-04 | F0 | Python/Rust scaffolds, CI, contract validation, conventions, `.env.example`; all local checks green. |
 | 2026-12-04 | F0.1 | Codespaces/Windows validation harness; Linux backend and Windows backend+agent paths separated. |
 | 2026-12-04 | F1 | Broker abstraction + Redis Streams adapter, envelopes, stream policies, idempotency, DLQ, retry; unit green, integration ready for Codespaces. |
+| 2026-12-04 | F2 | Contract loader + Pydantic-bound models, fixture binding, versioned config loader with tenant-scoped Redis cache; 385 fixtures validated, 0 mismatches. |

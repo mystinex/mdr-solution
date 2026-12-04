@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help bootstrap bootstrap-services up down validate validate-fast validate-f0 test lint fmt clean
+.PHONY: help bootstrap bootstrap-services up down validate validate-fast validate-f0 validate-f1 validate-f2 validate-fixtures test lint fmt clean
 
 help:
 	@echo "MDR Phase 1 - Linux/Codespaces targets (Rust agent is Windows-only):"
@@ -12,6 +12,9 @@ help:
 	@echo "  make validate             all backend checks + integration services"
 	@echo "  make validate-fast        all backend checks, skip dependency audit/services"
 	@echo "  make validate-f0          F0 baseline checks"
+	@echo "  make validate-f1          F1 broker checks + Redis integration"
+	@echo "  make validate-f2          F2 contract/config checks + Redis integration"
+	@echo "  make validate-fixtures    bind and validate all contract fixtures"
 	@echo "  make test                 unit tests"
 	@echo "  make lint                 ruff + mypy"
 	@echo "  make fmt                  auto-fix lint and format"
@@ -36,6 +39,15 @@ validate-fast:
 
 validate-f0:
 	bash scripts/linux/validate.sh F0
+
+validate-f1:
+	bash scripts/linux/validate.sh F1 --with-services
+
+validate-f2:
+	bash scripts/linux/validate.sh F2 --with-services
+
+validate-fixtures:
+	.venv/bin/python tools/validate_fixtures.py
 
 test:
 	.venv/bin/python -m pytest tests/unit -q

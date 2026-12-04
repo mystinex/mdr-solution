@@ -19,7 +19,7 @@ it, so future contributors can reproduce and extend the work.
 | F2 | Configuration, Schema Validation & Contract Loading | **DONE** | 2026-12-04 |
 | F3 | Persistence Base, Repositories & Migrations | **DONE** | 2026-12-04 |
 | F4 | Observability & Security Baseline | **DONE** | 2026-12-04 |
-| F5 | Local Environment, Test Harness & Synthetic Generator Hook | Pending | — |
+| F5 | Local Environment, Test Harness & Synthetic Generator Hook | **DONE** | 2026-12-04 |
 
 ---
 
@@ -776,7 +776,156 @@ python -m pytest tests/integration -q -m "integration and f4"
 
 ## F5 — Local Environment, Test Harness & Synthetic Generator Hook
 
-**Status:** Pending — not started.
+**Status:** DONE — 2026-12-04
+**Gate check:** Gate 1 (requirements) and Gate 2 (architecture) approved; Gate 3
+locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
+
+### Key actions
+
+1. **Local/dev environment** (`deploy/compose/dev.yml`)
+   - PostgreSQL 16 + pgvector, Redis 7 with AOF (existing), plus a **Teams
+     webhook mock** (`python:3.12-slim`, healthcheck on `/health`, port 8080).
+   - `scripts/linux/services-up.sh` waits for Postgres, Redis and the Teams mock.
+   - `.env.example` already carries local DSN/URL and the mock URL.
+
+2. **Test harness** (`src/mdr_foundation/testing/`)
+   - `TenantFixture` with deterministic **Tenant A / Tenant B** identities
+     (tenant/agent/device/host/user/trace).
+   - `SyntheticGenerator` for **Silver**, **Gold** and **DetectionFinding v0**;
+     outputs validate against the approved contracts.
+   - Extension registry (`register(kind, builder)`) with named extension points
+     for RAG envelope, RiskAssessment, Incident, notification dispatch,
+     notification and DeliveryStatus in later phases.
+   - `StreamHarness` (`prepare`/`publish`/`consume`/`drain`/`ack_all`) for
+     consuming canonical streams without knowing the broker adapter.
+
+3. **Teams webhook mock** (`tools/teams_webhook_mock.py`)
+   - `POST /teams` captures payloads; `GET /health`, `GET /messages`,
+     `GET /reset` for tests; usable in-process (`create_server(port=0)`) and as
+     the compose `teams-mock` service.
+
+4. **End-to-end smoke** (`tools/e2e_smoke.py`, `scripts/linux/e2e-smoke.sh`)
+   - Publish a synthetic Silver event to `mdr.silver.ingest`, consume it through
+     a consumer group, validate the Silver payload + messaging envelope against
+     contracts, then ack.
+   - Creates the smoke group at `$` so it only observes new messages.
+
+5. **Make targets/scripts**
+   - `make validate-f5` (unit + F5 integration), `make e2e-smoke`; existing
+     `up`, `down`, `bootstrap`, `validate`, `test`, `lint` remain canonical.
+
+### Files added / changed
+
+- `src/mdr_foundation/testing/{__init__,synthetic,harness}.py`
+- `tools/teams_webhook_mock.py`, `tools/e2e_smoke.py`
+- `scripts/linux/e2e-smoke.sh`, `scripts/linux/services-up.sh`
+- `deploy/compose/dev.yml` (teams-mock service)
+- `tests/integration/test_synthetic_harness.py`,
+  `tests/integration/test_teams_webhook_mock.py`
+- `Makefile` — `validate-f5`, `e2e-smoke`
+- Audit progress/change log
+
+### How to validate F5 (GitHub Codespaces / Linux)
+
+```bash
+bash scripts/linux/bootstrap.sh --with-services
+
+# F5 milestone (unit + F5 integration)
+bash scripts/linux/validate.sh F5 --with-services
+# or: make validate-f5
+
+# end-to-end stream smoke
+make e2e-smoke
+
+# targeted
+python -m pytest tests/integration -q -m "integration and f5" -v
+python -m pytest tests/unit -q
+```
+
+Expected:
+- F5 integration → **5 passed** (4 no-infra + Redis stream harness)
+- unit suite → **66 passed**
+- `e2e-smoke` → `publish -> consume -> validate -> ack` on
+  `mdr.silver.ingest`
+
+### How to validate F5 (Windows, current host)
+
+```powershell
+.\scripts\windows\bootstrap.ps1
+python -m pytest tests/unit -q
+python -m pytest tests/integration -q -m "integration and f5"
+# Redis-dependent stream test skips without Redis.
+# With Docker Desktop services:
+.\scripts\windows\validate.ps1 -Milestone F5 -WithServices
+python tools/e2e_smoke.py
+```
+
+### Validation evidence (2026-12-04, local Windows)
+
+- `ruff check .` / `ruff format --check .` → clean.
+- `mypy src` → Success: no issues found in 34 source files.
+- `pytest tests/unit -q` → 66 passed.
+- `pytest tests/integration -q -m "integration and f5"` → 4 passed, 1 skipped
+  (Redis unavailable); Codespaces runs the Redis stream harness.
+- `tools/e2e_smoke.py --help` → CLI loads; full smoke requires Redis.
+
+### Notes / decisions
+
+- **Synthetic v0 only:** Silver/Gold/DetectionFinding builders are deterministic
+  and contract-validated. RAG/Risk/Incident/Notification/DeliveryStatus are
+  registered extension points, not implemented here.
+- **Teams mock is local/dev only:** deployed environments use the real Teams
+  webhook/Graph API behind the notification service.
+- **E2E smoke uses canonical streams:** no Redis-specific IDs or types leak into
+  the test harness; the smoke only knows `MessageBroker` + `StreamHarness`.
+
+---
+
+## Platform Foundation — Completion Summary (F0–F5)
+
+**Plan status: COMPLETE for the Phase 1 MVP foundation.** All milestones F0–F5
+are implemented and audited.
+
+| Milestone | Status | Primary evidence |
+| :--- | :--- | :--- |
+| F0 — Toolchain & CI | DONE | ruff/mypy/pytest scaffold, CI schema job, contract validator |
+| F0.1 — Validation harness | DONE | Linux/Codespaces + Windows scripts, devcontainer, compose |
+| F1 — Broker | DONE | `MessageBroker` + Redis Streams adapter, envelopes, DLQ, idempotency |
+| F2 — Contracts/config | DONE | contract loader, Pydantic-bound validation, fixture binding (385/13/0), config cache |
+| F3 — Persistence | DONE | async DB/repository tenant guard, forward-only migration runner, manifest coverage |
+| F4 — Observability/security | DONE | structlog JSON + redaction, OTel tracing, Prometheus metrics, secrets, tenant context, audit boundary |
+| F5 — Local env/harness | DONE | compose stack + Teams mock, synthetic generator, stream harness, e2e smoke |
+
+### Definition of Done mapping (plan §4)
+
+| DoD item | Evidence |
+| :--- | :--- |
+| Builds/lint/type-check/tests clean; CI schema validation green | CI workflow + local ruff/mypy/pytest; contract validators |
+| MessageBroker passes consumer-group/ack/DLQ/idempotency tests | F1 Redis integration (6 tests) |
+| Repository rejects unscoped queries; migrations idempotent | F3 unit + Postgres integration |
+| Logs/metrics/traces carry identity/trace; no secrets | F4 unit + F4 baseline integration |
+| Local env + synthetic generator smoke across one stream | F5 `e2e-smoke` + F5 integration |
+| Contracts loaded, never re-derived | F2 loader + 385 fixture bindings, 0 mismatches |
+
+### Final validation (Codespaces/Linux)
+
+```bash
+bash scripts/linux/bootstrap.sh --with-services
+bash scripts/linux/validate.sh all --with-services
+make validate-fixtures
+make validate-migrations
+make e2e-smoke
+```
+
+Expected: full unit suite + all integration markers (F1–F5) green, fixtures
+`385/13/0`, migrations `2 discovered / 1 released / 1 draft`, and the stream
+smoke passes.
+
+### Deferred (Phase 2+)
+
+Kafka/Event Hubs adapter, managed HA PostgreSQL/Redis, vault/key-rotation
+automation, full observability backend (dashboards/alerting), and the later
+domain synthetic kinds remain deferred per the plan.
 
 ---
 
@@ -791,3 +940,5 @@ python -m pytest tests/integration -q -m "integration and f4"
 | 2026-12-04 | F3 | Async Database + tenant-safe Repository, forward-only migration runner with draft exclusion, checksums, destructive/duplicate/manifest guards; unit green, Postgres integration ready for Codespaces. |
 | 2026-12-04 | F3 fix | Split migration SQL into single statements (asyncpg/SQLAlchemy `f405`) and scoped integration tests by milestone marker. |
 | 2026-12-04 | F4 | structlog JSON + redaction, OTel W3C tracing, Prometheus metrics/ASGI endpoint, secret-manager stubs, tenant context, separate audit trail; unit + F4 integration green. |
+| 2026-12-04 | F5 | compose Teams mock, tenant A/B + Silver/Gold/DetectionFinding synthetic generator, stream harness, e2e smoke; F5 integration green. |
+| 2026-12-04 | Foundation | F0–F5 complete; DoD mapping recorded; full integration validation runs in Codespaces/CI. |

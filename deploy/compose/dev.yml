@@ -30,6 +30,27 @@ services:
       timeout: 3s
       retries: 20
 
+  teams-mock:
+    image: python:3.12-slim
+    working_dir: /app
+    command:
+      ["python", "tools/teams_webhook_mock.py", "--host", "0.0.0.0", "--port", "8080"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../../:/app:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   mdr_pgdata:
   mdr_redisdata:

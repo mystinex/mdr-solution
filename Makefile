@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help bootstrap bootstrap-services up down validate validate-fast validate-f0 validate-f1 validate-f2 validate-f3 validate-f4 validate-fixtures validate-migrations test lint fmt clean
+.PHONY: help bootstrap bootstrap-services up down validate validate-fast validate-f0 validate-f1 validate-f2 validate-f3 validate-f4 validate-f5 validate-fixtures validate-migrations e2e-smoke test lint fmt clean
 
 help:
 	@echo "MDR Phase 1 - Linux/Codespaces targets (Rust agent is Windows-only):"
@@ -16,8 +16,10 @@ help:
 	@echo "  make validate-f2          F2 contract/config checks + Redis integration"
 	@echo "  make validate-f3          F3 persistence checks + Postgres integration"
 	@echo "  make validate-f4          F4 observability/security checks"
+	@echo "  make validate-f5          F5 local env/test harness/synthetic checks"
 	@echo "  make validate-fixtures    bind and validate all contract fixtures"
 	@echo "  make validate-migrations  statically validate migrations + manifest"
+	@echo "  make e2e-smoke            stream smoke against local Redis/Postgres stack"
 	@echo "  make test                 unit tests"
 	@echo "  make lint                 ruff + mypy"
 	@echo "  make fmt                  auto-fix lint and format"
@@ -55,11 +57,17 @@ validate-f3:
 validate-f4:
 	bash scripts/linux/validate.sh F4 --with-services
 
+validate-f5:
+	bash scripts/linux/validate.sh F5 --with-services
+
 validate-fixtures:
 	.venv/bin/python tools/validate_fixtures.py
 
 validate-migrations:
 	.venv/bin/python tools/validate_migrations.py
+
+e2e-smoke:
+	bash scripts/linux/e2e-smoke.sh
 
 test:
 	.venv/bin/python -m pytest tests/unit -q

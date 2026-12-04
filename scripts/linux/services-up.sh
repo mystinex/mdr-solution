@@ -19,5 +19,6 @@ docker compose -f "$COMPOSE_FILE" up -d
 
 wait_for "PostgreSQL" docker compose -f "$COMPOSE_FILE" exec -T postgres pg_isready -U mdr -d mdr
 wait_for "Redis" docker compose -f "$COMPOSE_FILE" exec -T redis redis-cli ping
+wait_for "Teams mock" docker compose -f "$COMPOSE_FILE" exec -T teams-mock python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"
 
-log_info "dev services are up (Postgres :5432, Redis :6379)"
+log_info "dev services are up (Postgres :5432, Redis :6379, Teams mock :8080)"

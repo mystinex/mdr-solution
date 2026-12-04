@@ -85,12 +85,21 @@ try {
 
     $NeedsIntegration = @('F1', 'F2', 'F3', 'F4', 'F5', 'all') -contains $Milestone
     if ($NeedsIntegration) {
+        $IntegrationMarker = 'integration'
+        switch ($Milestone) {
+            'F1' { $IntegrationMarker = 'integration and f1' }
+            'F2' { $IntegrationMarker = 'integration and f2' }
+            'F3' { $IntegrationMarker = 'integration and f3' }
+            'F4' { $IntegrationMarker = 'integration and f4' }
+            'F5' { $IntegrationMarker = 'integration and f5' }
+        }
+
         $Docker = Get-Command docker -ErrorAction SilentlyContinue
         if ($WithServices -and $Docker) {
             $ComposeFile = Join-Path $RepoRoot 'deploy\compose\dev.yml'
             & docker compose -f $ComposeFile up -d
             Invoke-Check 'pytest tests/integration' {
-                & $Python -m pytest tests/integration -q -m integration "--junitxml=$Artifacts\junit-integration.xml"
+                & $Python -m pytest tests/integration -q -m $IntegrationMarker "--junitxml=$Artifacts\junit-integration.xml"
             }
         }
         else {

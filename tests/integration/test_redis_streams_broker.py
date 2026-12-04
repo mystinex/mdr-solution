@@ -28,7 +28,7 @@ from mdr_foundation.broker import (
 
 TEST_STREAMS = (StreamName.GOLD_DETECT, StreamName.DLQ)
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.f1]
 
 
 @pytest.fixture

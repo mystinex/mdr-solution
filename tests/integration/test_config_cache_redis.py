@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCORING_SCHEMA = "pipeline/risk/scoring-config.schema.json"
 SCORING_VALID = REPO_ROOT / "contracts/fixtures/pipeline/risk/scoring-config.valid-full.json"
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.f2]
 
 
 async def test_config_cache_round_trip_and_expiry() -> None:

@@ -63,14 +63,35 @@ else
 fi
 
 NEEDS_INTEGRATION=0
+INTEGRATION_MARKER="integration"
 case "$MILESTONE" in
-  F1 | F2 | F3 | F4 | F5 | ALL) NEEDS_INTEGRATION=1 ;;
+  F1)
+    NEEDS_INTEGRATION=1
+    INTEGRATION_MARKER="integration and f1"
+    ;;
+  F2)
+    NEEDS_INTEGRATION=1
+    INTEGRATION_MARKER="integration and f2"
+    ;;
+  F3)
+    NEEDS_INTEGRATION=1
+    INTEGRATION_MARKER="integration and f3"
+    ;;
+  F4)
+    NEEDS_INTEGRATION=1
+    INTEGRATION_MARKER="integration and f4"
+    ;;
+  F5)
+    NEEDS_INTEGRATION=1
+    INTEGRATION_MARKER="integration and f5"
+    ;;
+  ALL) NEEDS_INTEGRATION=1 ;;
 esac
 
 if [ "$NEEDS_INTEGRATION" -eq 1 ]; then
   if [ "$WITH_SERVICES" -eq 1 ]; then
     bash "$SCRIPT_DIR/services-up.sh"
-    run "$PY" -m pytest tests/integration -q -m integration \
+    run "$PY" -m pytest tests/integration -q -m "$INTEGRATION_MARKER" \
       --junitxml="$ARTIFACTS/junit-integration.xml"
   else
     log_warn "integration tests skipped; re-run with --with-services (Docker required)"

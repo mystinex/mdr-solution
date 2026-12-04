@@ -19,7 +19,7 @@ from mdr_foundation.persistence import (
     TenantIsolationError,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.f3]
 
 DEFAULT_DSN = "postgresql+asyncpg://mdr:mdr@localhost:5432/mdr"
 

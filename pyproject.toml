@@ -70,4 +70,9 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
 markers = [
   "integration: requires live services (Redis/Postgres) from deploy/compose/dev.yml",
+  "f1: broker abstraction milestone integration tests",
+  "f2: contract/config loading milestone integration tests",
+  "f3: persistence milestone integration tests",
+  "f4: observability/security milestone integration tests",
+  "f5: local environment milestone integration tests",
 ]

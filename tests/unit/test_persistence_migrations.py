@@ -16,7 +16,10 @@ from mdr_foundation.persistence import (
     MigrationOrderError,
     MigrationRunner,
 )
-from mdr_foundation.persistence.migrations import strip_transaction_control
+from mdr_foundation.persistence.migrations import (
+    split_sql_statements,
+    strip_transaction_control,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -134,3 +137,34 @@ def test_invalid_manifest_version_is_rejected(tmp_path: Path) -> None:
     )
     with pytest.raises(ManifestMismatchError):
         MigrationRunner(migrations_dir=tmp_path, manifest_path=manifest).validate()
+
+
+def test_split_sql_statements_respects_quotes_comments_and_dollar_bodies() -> None:
+    sql = "\n".join(
+        [
+            "-- comment with ; semicolon",
+            "CREATE TABLE mdr.a (tenant_id text, note text DEFAULT 'a;b');",
+            "/* block ; comment */",
+            "CREATE OR REPLACE FUNCTION f() RETURNS trigger AS $$",
+            "BEGIN",
+            "  RETURN NEW;  -- inner ; semicolon",
+            "END;",
+            "$$ LANGUAGE plpgsql;",
+            "SET search_path = mdr, public;",
+        ]
+    )
+    statements = split_sql_statements(sql)
+    assert len(statements) == 3
+    assert "DEFAULT 'a;b'" in statements[0]
+    assert "RETURN NEW;" in statements[1]
+    assert statements[2] == "SET search_path = mdr, public"
+
+
+def test_real_migration_splits_into_individual_statements() -> None:
+    migration = MigrationRunner().released()[0]
+    statements = split_sql_statements(migration.executable_sql)
+    assert len(statements) > 50
+    assert any("CREATE OR REPLACE FUNCTION" in statement for statement in statements)
+    assert any("SET search_path" in statement for statement in statements)
+    assert not any("BEGIN;" in statement for statement in statements)
+    assert not any("COMMIT;" in statement for statement in statements)

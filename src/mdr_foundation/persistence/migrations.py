@@ -87,6 +87,113 @@ def strip_transaction_control(sql: str) -> str:
     return "\n".join(kept)
 
 
+def split_sql_statements(sql: str) -> list[str]:
+    """Split a SQL script into individual statements.
+
+    asyncpg cannot execute multiple commands in one prepared statement
+    (SQLAlchemy ``f405`` / PostgreSQL ProgrammingError). This splitter respects
+    single/double quoted strings, dollar-quoted bodies (``$$``/``$tag$``), line
+    comments and nested block comments so semicolons inside them do not split.
+    """
+
+    statements: list[str] = []
+    buffer: list[str] = []
+    index = 0
+    length = len(sql)
+
+    while index < length:
+        char = sql[index]
+
+        if char == "-" and index + 1 < length and sql[index + 1] == "-":
+            end = sql.find("\n", index)
+            if end == -1:
+                buffer.append(sql[index:])
+                index = length
+            else:
+                buffer.append(sql[index : end + 1])
+                index = end + 1
+            continue
+
+        if char == "/" and index + 1 < length and sql[index + 1] == "*":
+            depth = 1
+            buffer.append("/*")
+            index += 2
+            while index < length and depth > 0:
+                if sql.startswith("/*", index):
+                    depth += 1
+                    buffer.append("/*")
+                    index += 2
+                elif sql.startswith("*/", index):
+                    depth -= 1
+                    buffer.append("*/")
+                    index += 2
+                else:
+                    buffer.append(sql[index])
+                    index += 1
+            continue
+
+        if char == "'":
+            buffer.append(char)
+            index += 1
+            while index < length:
+                buffer.append(sql[index])
+                if sql[index] == "'":
+                    index += 1
+                    if index < length and sql[index] == "'":
+                        buffer.append("'")
+                        index += 1
+                        continue
+                    break
+                index += 1
+            continue
+
+        if char == '"':
+            buffer.append(char)
+            index += 1
+            while index < length:
+                buffer.append(sql[index])
+                if sql[index] == '"':
+                    index += 1
+                    if index < length and sql[index] == '"':
+                        buffer.append('"')
+                        index += 1
+                        continue
+                    break
+                index += 1
+            continue
+
+        if char == "$":
+            tag_end = index + 1
+            while tag_end < length and (sql[tag_end].isalnum() or sql[tag_end] == "_"):
+                tag_end += 1
+            if tag_end < length and sql[tag_end] == "$":
+                tag = sql[index : tag_end + 1]
+                closing = sql.find(tag, tag_end + 1)
+                if closing == -1:
+                    buffer.append(sql[index:])
+                    index = length
+                else:
+                    buffer.append(sql[index : closing + len(tag)])
+                    index = closing + len(tag)
+                continue
+
+        if char == ";":
+            statement = "".join(buffer).strip()
+            if statement:
+                statements.append(statement)
+            buffer = []
+            index += 1
+            continue
+
+        buffer.append(char)
+        index += 1
+
+    trailing = "".join(buffer).strip()
+    if trailing:
+        statements.append(trailing)
+    return statements
+
+
 def _strip_comments(sql: str) -> str:
     without_line_comments = re.sub(r"--[^\n]*", "", sql)
     return re.sub(r"/\*.*?\*/", "", without_line_comments, flags=re.DOTALL)
@@ -311,7 +418,10 @@ class MigrationRunner:
                 )
 
             async with database.engine.begin() as connection:
-                await connection.exec_driver_sql(migration.executable_sql)
+                for statement in split_sql_statements(migration.executable_sql):
+                    if not _strip_comments(statement).strip():
+                        continue
+                    await connection.exec_driver_sql(statement)
                 await connection.execute(
                     text(
                         "INSERT INTO public.schema_migrations (version, name, checksum) "

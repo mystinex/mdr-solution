@@ -545,6 +545,10 @@ locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
      transaction, while preserving `END;` in PL/pgSQL bodies.
    - Tracks application in `public.schema_migrations`; re-applying is idempotent;
      checksum drift on an applied migration is rejected.
+   - Splits each migration into individual statements before execution
+     (respecting strings, comments and dollar-quoted bodies). asyncpg cannot run
+     multiple commands in one prepared statement; doing so raises SQLAlchemy
+     `f405` (PostgreSQL ProgrammingError).
    - Applies each migration and its tracking insert atomically.
 
 4. **Tooling**
@@ -560,10 +564,11 @@ locked (`contracts/GATE3_READINESS.md`, 2026-11-30).
      insert injection/mismatch rejection.
    - `tests/unit/test_persistence_migrations.py` — draft exclusion, manifest
      coverage, destructive/duplicate/order guards, transaction stripping,
-     checksums, DB requirement.
+     statement splitting (dollar quotes/comments/strings), checksums, DB
+     requirement.
    - `tests/integration/test_persistence_postgres.py` — ping, idempotent
      migration application, checksum drift rejection, repository round-trip and
-     tenant isolation over real `mdr.tenants` (marked `integration`).
+     tenant isolation over real `mdr.tenants` (marked `integration and f3`).
 
 ### Files added / changed
 
@@ -593,7 +598,7 @@ Expected:
 - `tools/validate_migrations.py` → `manifest_contract_version=0.1.1`,
   `discovered=2 released=1 drafts=1`, `released=0001_init.sql`,
   `drafts=0002_rag_fts.sql`
-- unit tests → `49 passed` (full suite)
+- unit tests → `51 passed` (full suite)
 - Postgres integration → 4 passed (ping, migration idempotency, repository
   round-trip/isolation, checksum drift)
 - `0001_init.sql` applied once; subsequent runs are no-ops.
@@ -615,7 +620,7 @@ python -m pytest tests/integration/test_persistence_postgres.py -q -m integratio
 
 - `ruff check .` / `ruff format --check .` → clean (179 files).
 - `mypy src` → Success: no issues found in 23 source files.
-- `pytest tests/unit -q` → 49 passed.
+- `pytest tests/unit -q` → 51 passed.
 - `python tools/validate_migrations.py` →
   `manifest_contract_version=0.1.1 discovered=2 released=1 drafts=1`.
 - `pytest tests/integration/test_persistence_postgres.py -m integration` → 4 skipped
@@ -635,6 +640,12 @@ python -m pytest tests/integration/test_persistence_postgres.py -q -m integratio
   application and the tracking insert commit atomically.
 - **No domain repositories yet:** F3 delivers the base; service plans add
   concrete repositories/tables. The integration test uses `mdr.tenants` only.
+- **Milestone-scoped validation:** integration tests carry `f1`, `f2`, `f3` markers;
+  `validate.sh F1` selects only `integration and f1`, so it cannot fail on a
+  later milestone's tests. `validate.sh all` runs every integration test.
+- **f405 fix:** migration SQL is split into single commands before
+  `exec_driver_sql`, because asyncpg rejects multi-command prepared statements
+  (`SQLAlchemy f405` / PostgreSQL ProgrammingError).
 
 ---
 
@@ -657,3 +668,4 @@ python -m pytest tests/integration/test_persistence_postgres.py -q -m integratio
 | 2026-12-04 | F1 | Broker abstraction + Redis Streams adapter, envelopes, stream policies, idempotency, DLQ, retry; unit green, integration ready for Codespaces. |
 | 2026-12-04 | F2 | Contract loader + Pydantic-bound models, fixture binding, versioned config loader with tenant-scoped Redis cache; 385 fixtures validated, 0 mismatches. |
 | 2026-12-04 | F3 | Async Database + tenant-safe Repository, forward-only migration runner with draft exclusion, checksums, destructive/duplicate/manifest guards; unit green, Postgres integration ready for Codespaces. |
+| 2026-12-04 | F3 fix | Split migration SQL into single statements (asyncpg/SQLAlchemy `f405`) and scoped integration tests by milestone marker. |
